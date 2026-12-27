@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { STAGES, type Problem, type Stage } from '../core/proof';
 import { nextReading } from '../core/reading';
-import { readNotes, saveNotes, useCleared, type Notes } from '../progress';
+import { NO_NOTES, readNotes, saveNotes, useCleared, type Notes } from '../progress';
 import { BuildTree } from './BuildTree';
 import { ReadFigure } from './ReadFigure';
 import { ReadText } from './ReadText';
+import { Restart } from './Restart';
 
 type Phase = 1 | 2 | 3;
 const PHASES: { id: Phase; name: string }[] = [
@@ -29,6 +30,12 @@ export function PlayView({ problem, stage }: { problem: Problem; stage: Stage })
     setPhase(p);
     if (p === 3) setBuilt(true);
     scrollTo(0, 0);
+  };
+
+  const restart = () => {
+    save(NO_NOTES);
+    setBuilt(false);
+    go(1);
   };
 
   return (
@@ -56,6 +63,7 @@ export function PlayView({ problem, stage }: { problem: Problem; stage: Stage })
       {phase === 1 && <ReadText problem={problem} notes={notes} onNotes={save} onNext={() => go(2)} />}
       {phase === 2 && <ReadFigure problem={problem} notes={notes} onNotes={save} onNext={() => go(3)} />}
       {built && <div hidden={phase !== 3}><BuildTree problem={problem} stage={stage} notes={notes} /></div>}
+      {notes.given.length > 0 && <Restart onRestart={restart} />}
     </>
   );
 }

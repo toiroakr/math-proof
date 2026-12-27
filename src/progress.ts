@@ -48,10 +48,10 @@ export interface Notes {
 }
 
 const notes = store<Notes>('math-proof:notes');
-const EMPTY: Notes = { given: [], goal: false, found: [] };
+export const NO_NOTES: Notes = { given: [], goal: false, found: [] };
 
 export function readNotes(problem: Problem): Notes {
-  const n = notes.get()[problem.id] ?? EMPTY;
+  const n = notes.get()[problem.id] ?? NO_NOTES;
   return { ...n, found: n.found.filter((s) => stillValid(problem, s)) };
 }
 export const saveNotes = (id: string, n: Notes) => notes.set(id, n);

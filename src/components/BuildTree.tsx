@@ -209,7 +209,7 @@ export function BuildTree({ problem, stage, notes }: { problem: Problem; stage: 
             root={root} sel={sel} status={status} onLook={setLooking}
             onSelect={(slot) => { setSel(slot); setLooking(null); setMessage(''); tracer.clear(); }}
           >
-            <button type="button" disabled={!history.length} onClick={reset}>最初から</button>
+            <button type="button" disabled={!history.length} onClick={reset}>ツリーを消す</button>
             {removable && <button type="button" onClick={remove}>はずす</button>}
           </ProofGraph>
           {errors.length > 0 && (

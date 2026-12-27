@@ -122,6 +122,11 @@ button { -webkit-tap-highlight-color: transparent; font: inherit; color: inherit
 .notes b { min-width: 9em; }
 .notes span { color: var(--sub); font-size: 15px; }
 
+.restart { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; padding: 12px 16px 28px; font-size: 15px; }
+.restart p { flex-basis: 100%; text-align: center; }
+.restart button { min-height: 44px; padding: 0 16px; border: 2px solid var(--rule); border-radius: 10px; background: none; }
+.restart .yes { border-color: var(--bad); color: var(--bad); font-weight: 700; }
+
 /* 図の点をなぞる */
 .blackboard .tracing { touch-action: none; -webkit-tap-highlight-color: transparent; cursor: pointer; }
 .blackboard .dot { fill: var(--board-ink); }
