@@ -1,6 +1,16 @@
-import { useMemo } from 'react';
+import { useMemo, useRef, type PointerEvent } from 'react';
 import type { Figure } from '../core/figure';
 import { drawing } from './drawing';
+
+/** 図の点をなぞって三角形を作っているときの状態 */
+export interface Trace {
+  /** 作っている三角形（1つまたは2つ） */
+  draft: string[];
+  /** ヒントで光らせる点 */
+  next?: string;
+  onPoint: (c: string) => void;
+  onRelease: () => void;
+}
 
 interface Props {
   figure: Figure;
@@ -8,16 +18,48 @@ interface Props {
   marks?: string[];
   /** 太いチョークでなぞることがら */
   focus?: string | null;
+  trace?: Trace | null;
 }
 
-export function FigureBoard({ figure, marks = [], focus = null }: Props) {
+export function FigureBoard({ figure, marks = [], focus = null, trace = null }: Props) {
   const { box, names, line, draw, spotlight } = useMemo(() => drawing(figure), [figure]);
   const { shapes, texts } = draw(marks);
+  const svg = useRef<SVGSVGElement>(null);
+  const tracing = useRef(false);
+
+  /** 指の近くの点。なぞっている途中は、かすっただけの点を拾わないよう範囲をせまくする */
+  const pointAt = (e: PointerEvent, reach: number) => {
+    const m = svg.current!.getScreenCTM()!;
+    const [c, d] = Object.entries(figure.points)
+      .map(([k, [x, y]]) => [k, Math.hypot(m.a * x + m.e - e.clientX, m.d * y + m.f - e.clientY)] as const)
+      .sort((a, b) => a[1] - b[1])[0];
+    return d <= reach ? c : null;
+  };
+  const touch = (e: PointerEvent, reach: number) => {
+    const c = pointAt(e, reach);
+    if (c) trace!.onPoint(c);
+  };
+  const handlers = trace ? {
+    onPointerDown: (e: PointerEvent) => { tracing.current = true; svg.current!.setPointerCapture(e.pointerId); touch(e, 30); },
+    onPointerMove: (e: PointerEvent) => { if (tracing.current) touch(e, 15); },
+    onPointerUp: () => { if (tracing.current) { tracing.current = false; trace.onRelease(); } },
+    onPointerCancel: () => { tracing.current = false; },
+  } : {};
+  const colors = ['yellow', 'pink'];
+
   return (
     <div className="blackboard">
-      <svg viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`} role="img" aria-label={`図形。点は${Object.keys(figure.points).join('、')}`}>
+      <svg ref={svg} {...handlers} className={trace ? 'tracing' : undefined} viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`} role="img" aria-label={`図形。点は${Object.keys(figure.points).join('、')}`}>
         {spotlight(focus).map((s, i) => <path key={i} d={s.d} className={`${s.cls} ${s.color}`} />)}
         {figure.segments.map((s) => <path key={s} d={line(s)} className="edge" />)}
+        {trace?.draft.map((t, i) => t && (
+          <path key={`t${i}`} className={`path ${colors[i]}`} d={`M${[...t].map((c) => figure.points[c].join(' ')).join('L')}${t.length === 3 ? 'Z' : ''}`} />
+        ))}
+        {trace && Object.entries(figure.points).map(([c, [x, y]]) => {
+          const i = trace.draft.findLastIndex((t) => t.includes(c));
+          return <circle key={c} cx={x} cy={y} r={i < 0 ? 5 : 7} className={i < 0 ? 'dot' : `dot on ${colors[i]}`} />;
+        })}
+        {trace?.next && <circle cx={figure.points[trace.next][0]} cy={figure.points[trace.next][1]} r="13" className="ring" />}
         {shapes.map((s, i) => <path key={i} d={s.d} className={`${s.cls} ${s.color}`} />)}
         {texts.map((t, i) => <text key={i} x={t.x} y={t.y} className="num">{t.t}</text>)}
         {names.map((n) => <text key={n.c} x={n.x} y={n.y}>{n.c}</text>)}

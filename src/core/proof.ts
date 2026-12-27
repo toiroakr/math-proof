@@ -14,7 +14,7 @@ export interface Problem {
   /** 本文には出さないが、仮定として使ってよいことがら */
   alsoGiven?: string[];
   figure: Figure;
-  /** 仮定以外のことがらのピース */
+  /** 仮定以外のことがらのピース。△≡△ は図をなぞって作るので入れない */
   pieces: string[];
   rules: RuleId[];
   solution: Solution;
@@ -111,11 +111,11 @@ export function whyNotRule(n: ProofNode, id: RuleId): string | null {
     ? null : `「${rule(id).name}」からは、「${label(n.st)}」の形のことがらはいえません。`;
 }
 
-/** 仮定かどうかも本人に判断させるので、問題文にあることがらでも根拠は空けておく */
-export function putStatement(n: ProofNode, st: string): void {
+/** 問題文にあることがらは、それ以上の根拠がいらない出発点になる */
+export function putStatement(problem: Problem, n: ProofNode, st: string): void {
   n.st = st;
   if (n.lockRule) return;
-  n.rule = null;
+  n.rule = isGiven(problem, st) ? 'given' : null;
   n.kids = [];
 }
 
@@ -156,7 +156,7 @@ export function evaluate(problem: Problem, root: ProofNode): Status {
     }
     if (!n.rule) return false;
     let e: RuleError | null;
-    if (n.rule === 'given') e = isGiven(problem, n.st) ? null : { msg: 'これは問題文に書かれていないので、仮定ではありません。ほかの根拠が必要です。' };
+    if (n.rule === 'given') e = isGiven(problem, n.st) ? null : { msg: 'これは問題文に書かれていません。ここには問題文の条件が入ります。' };
     else e = checkRule(figure, n.rule, n.st, n.kids.map((k) => k.st));
     if (e) {
       const at = e.at === undefined ? n.id : n.kids[e.at].id;

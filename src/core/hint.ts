@@ -1,5 +1,5 @@
 import { statementKey } from './figure';
-import { find, givens, isGiven, openSlots, walk, type Problem, type ProofNode, type Slot, type Solution } from './proof';
+import { find, givens, openSlots, walk, type Problem, type ProofNode, type Slot, type Solution } from './proof';
 import { checkRule, rule, type RuleId } from './rules';
 import { fits, SLOT_LABEL } from './statement';
 
@@ -24,7 +24,6 @@ export function hint(problem: Problem, root: ProofNode, prefer?: Slot | null): H
   const n = find(root, slot.id)!;
   if (slot.part === 'why') {
     const s = known.get(key(n.st!));
-    if (!s && isGiven(problem, n.st!)) return { slot, ask: rule('given').ask, piece: { rule: 'given' } };
     if (!s) return { slot, ask: 'このことがらを使わない道すじもあります。別のことがらに置きかえてみましょう。' };
     return { slot, ask: rule(s.rule).ask, piece: { rule: s.rule } };
   }

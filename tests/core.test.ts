@@ -8,6 +8,7 @@ import {
 } from '../src/core/proof';
 import { checkRule, rule, RULES, type RuleId } from '../src/core/rules';
 import { parse } from '../src/core/statement';
+import { extend, whyNotTriangle } from '../src/core/trace';
 import { writeup } from '../src/core/writeup';
 import { PROBLEMS } from '../src/problems';
 
@@ -34,6 +35,15 @@ function holds(f: Figure, text: string): boolean {
   }
 }
 
+/** なぞって作れる △≡△ のすべて（対応順のちがいもふくむ） */
+function traceable(f: Figure): string[] {
+  const c = Object.keys(f.points);
+  const tris = c.flatMap((a, i) => c.slice(i + 1).flatMap((b, j) => c.slice(i + j + 2).map((d) => a + b + d)))
+    .filter((t) => whyNotTriangle(f, t) === null);
+  const orders = ([a, b, d]: string) => [a + b + d, a + d + b, b + a + d, b + d + a, d + a + b, d + b + a];
+  return tris.flatMap((t, i) => tris.slice(i + 1).flatMap((u) => orders(u).map((v) => `△${t}≡△${v}`)));
+}
+
 const flat = (s: Solution): Solution[] => [s, ...s.kids.flatMap(flat)];
 
 /** ヒントだけに従って最後まで解く */
@@ -46,7 +56,7 @@ function solveByHints(p: Problem, stage: Stage): ProofNode {
     const n = find(root, h.slot.id)!;
     if ('st' in h.piece) {
       expect(whyNotStatement(n, h.piece.st)).toBeNull();
-      putStatement(n, h.piece.st);
+      putStatement(p, n, h.piece.st);
     } else {
       expect(whyNotRule(n, h.piece.rule)).toBeNull();
       putRule(n, h.piece.rule);
@@ -65,7 +75,13 @@ describe.each(PROBLEMS.map((p) => [p.id, p] as const))('問題 %s', (_, p) => {
   it('模範解答のピースがすべて手元にある', () => {
     const keys = [...givens(p), ...p.pieces].map((s) => statementKey(p.figure, s));
     expect(new Set(keys).size).toBe(keys.length);
-    for (const s of steps.slice(1)) expect(keys, s.st).toContain(statementKey(p.figure, s.st));
+    for (const s of steps.slice(1)) {
+      const c = parse(s.st);
+      if (c.kind === 'cong') {
+        expect(whyNotTriangle(p.figure, c.a), s.st).toBeNull();
+        expect(whyNotTriangle(p.figure, c.b, c.a), s.st).toBeNull();
+      } else expect(keys, s.st).toContain(statementKey(p.figure, s.st));
+    }
     for (const s of steps) {
       if (s.rule === 'given') expect(isGiven(p, s.st), s.st).toBe(true);
       else expect(p.rules, s.rule).toContain(s.rule);
@@ -95,7 +111,7 @@ describe.each(PROBLEMS.map((p) => [p.id, p] as const))('問題 %s', (_, p) => {
   });
 
   it('正しい前提から、図と合わない結論は出ない', () => {
-    const all = [...givens(p), ...p.pieces, p.solution.st];
+    const all = [...givens(p), ...p.pieces, p.solution.st, ...traceable(p.figure)];
     const facts = all.filter((s) => holds(p.figure, s));
     const lies = all.filter((s) => !holds(p.figure, s));
     for (const id of Object.keys(RULES) as RuleId[]) {
@@ -105,7 +121,7 @@ describe.each(PROBLEMS.map((p) => [p.id, p] as const))('問題 %s', (_, p) => {
       for (const c of lies.filter((s) => rule(id).concludes.includes(parse(s).kind))) {
         for (const t of tuples) {
           const typed = t.every((s, i) => whyNotStatement({ kind: rule(id).premises[i], lockSt: false } as ProofNode, s) === null);
-          if (typed) expect(checkRule(p.figure, id, c, t), `${id}: ${t} => ${c}`).not.toBeNull();
+          if (typed && !checkRule(p.figure, id, c, t)) throw new Error(`${id}: ${t} => ${c}`);
         }
       }
     }
@@ -145,7 +161,7 @@ describe('誤りの指摘', () => {
     const p = byId('crossing');
     const root = start(p, 3);
     putRule(root, 'given');
-    expect(evaluate(p, root).errors.get(root.id)).toContain('仮定ではありません');
+    expect(evaluate(p, root).errors.get(root.id)).toContain('問題文に書かれていません');
   });
   it('穴うめでも、仮定のことがらは最初から埋まっていない', () => {
     for (const p of PROBLEMS) {
@@ -156,10 +172,26 @@ describe('誤りの指摘', () => {
     const p = byId('crossing');
     const root = start(p, 3);
     putRule(root, 'cpSide');
-    putStatement(root.kids[0], '△OAC≡△OBD');
+    putStatement(p, root.kids[0], '△OAC≡△OBD');
     putRule(root.kids[0], 'sss');
-    putStatement(root.kids[0].kids[0], 'BD=AC');
+    putStatement(p, root.kids[0].kids[0], 'BD=AC');
     expect(evaluate(p, root).errors.get(root.kids[0].kids[0].id)).toContain('いま証明しようとしている');
+  });
+});
+
+describe('図をなぞる', () => {
+  const f = byId('two-congruences').figure;
+  const run = (s: string) => [...s].reduce((t, c) => extend(f, t, c), '');
+  it('直線の途中で通った点は、三角形の頂点にしない', () => {
+    expect(run('BAEC')).toBe('BAC');
+    expect(run('AECB')).toBe('ACB');
+    expect(run('ABE')).toBe('ABE');
+    expect(run('ABCEA')).toBe('ABC');
+  });
+  it('三角形にならない3点や、線のない3点は使えない', () => {
+    expect(whyNotTriangle(f, 'ACE')).toContain('一直線');
+    expect(whyNotTriangle(byId('parallelogram').figure, 'ABD')).toContain('結ぶ線');
+    expect(whyNotTriangle(f, 'BAC', 'ABC')).toContain('同じ三角形');
   });
 });
 
@@ -168,13 +200,10 @@ it('模範解答とちがう道すじでも正解になる', () => {
   const root = start(p, 3);
   putRule(root, 'cpSide');
   const c = root.kids[0];
-  putStatement(c, '△ABD≡△ACE');
+  putStatement(p, c, '△ABD≡△ACE');
   putRule(c, 'rha');
-  ['∠ADB=∠AEC=90°', 'AB=AC', '∠BAD=∠CAE'].forEach((s, i) => putStatement(c.kids[i], s));
+  ['∠ADB=∠AEC=90°', 'AB=AC', '∠BAD=∠CAE'].forEach((s, i) => putStatement(p, c.kids[i], s));
   putRule(c.kids[2], 'commonAngle');
-  expect(evaluate(p, root).proven).toBe(false); // 仮定も、自分で根拠を入れるまでは未完成
-  putRule(c.kids[0], 'given');
-  putRule(c.kids[1], 'given');
   expect(evaluate(p, root).proven).toBe(true);
 });
 

@@ -6,8 +6,6 @@
   --rule: light-dark(#c9d4ce, #3b4f47);
   --board: #1d4f40;
   --board-ink: #f6f7ef;
-  --given: light-dark(#ffdfe6, #5c2b3a);
-  --given-edge: light-dark(#dd7f98, #c77088);
   --edge: light-dark(#7f938a, #8ba097);
   --action: light-dark(#1d4f40, #ffe169);
   --on-action: light-dark(#ffffff, #1c2b26);
@@ -32,7 +30,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 /* 黒板の図 */
 .blackboard { background: var(--board); }
-.blackboard svg { display: block; width: 100%; height: 100%; }
+.blackboard svg { user-select: none; -webkit-user-select: none; display: block; width: 100%; height: 100%; }
 .blackboard path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .blackboard .edge { stroke: var(--board-ink); stroke-width: 2.4; }
 .blackboard .mark { stroke: var(--c); stroke-width: 2.6; }
@@ -94,8 +92,6 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .node.why { background: var(--why); border-color: var(--why-edge); border-radius: 5px; font-size: 15px; text-wrap: balance; word-break: auto-phrase; }
 .node small { font-size: 13px; font-weight: 500; line-height: 1.1; }
 .node.empty { background: var(--bg); border-style: dashed; color: var(--sub); font-weight: 500; }
-.node.given, .piece.given { background: var(--given); border-color: var(--given-edge); }
-.node.given.done { border-color: var(--done); }
 .node.goal.st { border-width: 4px; }
 .node.done { border-color: var(--done); }
 .node.bad { border-color: var(--bad); color: var(--bad); }
@@ -105,6 +101,20 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .zoom { display: flex; justify-content: flex-end; gap: 6px; margin-top: 6px; }
 .zoom button { min-width: 44px; min-height: 44px; border: 2px solid var(--rule); border-radius: 10px; background: none; font-size: 14px; font-weight: 700; padding: 0 12px; }
 .errors { color: var(--bad); font-size: 15px; line-height: 1.5; margin-top: 6px; }
+
+/* 図の点をなぞる */
+.blackboard .tracing { touch-action: none; -webkit-tap-highlight-color: transparent; cursor: pointer; }
+.blackboard .dot { fill: var(--board-ink); }
+.blackboard .dot.on { fill: var(--c); }
+.blackboard .ring { fill: none; stroke: #ffe169; stroke-width: 3; }
+.blackboard .path { stroke: var(--c); stroke-width: 6; }
+.built { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 22px; font-weight: 700; }
+.built span { border: 2px solid; border-radius: 10px; padding: 2px 12px; letter-spacing: .12em; }
+.built .one { background: var(--fact); border-color: var(--fact-edge); }
+.built .two { background: light-dark(#ffdfe6, #5c2b3a); border-color: light-dark(#dd7f98, #c77088); }
+.built .now { box-shadow: 0 0 0 3px var(--action); }
+.erase { background: none; border-color: var(--rule); font-size: 15px; }
+.piece.point { min-width: 44px; background: none; border-color: var(--rule); font-weight: 700; }
 
 .clear { margin-top: 16px; background: var(--board); color: var(--board-ink); border-radius: 10px; padding: 16px 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; }
 .clear strong { font-size: 24px; font-weight: 900; color: #ffe169; }
@@ -137,8 +147,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .text { margin: 0; }
   .play { gap: 14px; }
   .question .blackboard { position: sticky; top: 0; z-index: 4; height: 21vh; min-height: 140px; margin: 0 -16px; border-radius: 0; }
+  .question.trace .blackboard { height: 32vh; }
   .graph { scroll-margin: 23vh 0 34vh; }
+  .trace ~ .work .graph { scroll-margin-top: 34vh; }
   .view { height: 38vh; min-height: 250px; margin: 0 -8px; }
+  .trace ~ .work .view { height: 27vh; min-height: 180px; }
   .lead { margin-bottom: 6px; font-size: 14px; line-height: 1.5; }
   .piece.dim { display: none; }
   .pieces { max-height: 25vh; }
