@@ -68,10 +68,9 @@ button { -webkit-tap-highlight-color: transparent; font: inherit; color: inherit
 .play h2, .tray h2 { font-size: 14px; color: var(--sub); }
 .text { font-size: 17px; line-height: 2; margin-bottom: 12px; }
 .phrase { background: none; border: 0; padding: 0 1px; line-height: 1.5; touch-action: manipulation; color: inherit; font: inherit; }
-button.phrase { border-bottom: 3px dotted var(--sub); }
-.phrase.cond, button.phrase.cond { border-bottom: 3px solid var(--fact-edge); }
-.phrase.goal, button.phrase.goal { border-bottom: 3px solid #dd7f98; }
-button.phrase:hover { background: var(--fact); }
+.phrase.pick { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.phrase.cond { border-bottom: 3px solid var(--fact-edge); }
+.phrase.goal { border-bottom: 3px solid #dd7f98; }
 .phrase.glow { box-shadow: 0 0 0 3px var(--action); border-radius: 4px; }
 .question .blackboard { border-radius: 10px; height: clamp(200px, 32vh, 330px); padding: 6px; }
 .lead { color: var(--sub); font-size: 15px; margin-bottom: 10px; }

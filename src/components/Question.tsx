@@ -8,16 +8,16 @@ interface Props {
   focus?: string | null;
   trace?: Trace | null;
   ref?: Ref<HTMLElement>;
-  /** 条件と結論の部分の表示。省略すると下線だけ引く */
+  /** 問題文の各部分の表示。省略すると、条件と結論に下線を引く */
   phrase?: (part: TextPart, key: number) => ReactNode;
 }
 
-const underline = (t: TextPart, key: number) => <span key={key} className={`phrase ${t.goal ? 'goal' : 'cond'}`}>{t.text}</span>;
+const underline = (t: TextPart, key: number) => (!t.sts && !t.goal ? t.text : <span key={key} className={`phrase ${t.goal ? 'goal' : 'cond'}`}>{t.text}</span>);
 
 export function Question({ problem, marks, focus, trace, ref, phrase = underline }: Props) {
   return (
     <section className="question" aria-label="問題">
-      <p className="text">{textParts(problem).map((t, i) => (t.sts || t.goal ? phrase(t, i) : t.text))}</p>
+      <p className="text">{textParts(problem).map((t, i) => phrase(t, i))}</p>
       <figure ref={ref}><FigureBoard figure={problem.figure} marks={marks} focus={focus} trace={trace} /></figure>
     </section>
   );
