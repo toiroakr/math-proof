@@ -9,7 +9,7 @@ import {
 import { checkRule, rule, RULES, type RuleId } from '../src/core/rules';
 import { parse } from '../src/core/statement';
 import { markerOf, MARKERS, readMark } from '../src/core/marks';
-import { nextReading, read, readable, readingSteps, unproven, FINDERS } from '../src/core/reading';
+import { finderGroups, nextReading, read, readable, readingSteps, unproven, FINDERS } from '../src/core/reading';
 import { extend, triangles, whyNotShape } from '../src/core/trace';
 import { writeup } from '../src/core/writeup';
 import { PROBLEMS } from '../src/problems';
@@ -215,6 +215,11 @@ describe('図から読み取る', () => {
     }
     expect(unproven(cross)).toEqual(['∠OAC=∠OBD', '∠ACO=∠BDO']);
     expect(unproven(byId('two-congruences'))).toContain('∠BAE=∠DAE');
+  });
+  it('残りの角は、角を比べるより先に求める', () => {
+    const p = byId('angle-sum');
+    expect(readingSteps(p)[0].st).toBe('∠ACB=60°');
+    expect(finderGroups(p).map((g) => g.finders.map((f) => f.rule))).toEqual([['angleSum'], ['sameValue', 'sameValue']]);
   });
   it('図の印は、意味と場所の両方が合ったときだけ条件になる', () => {
     for (const p of PROBLEMS) {

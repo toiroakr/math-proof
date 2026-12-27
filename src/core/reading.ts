@@ -21,7 +21,7 @@ const F = (r: RuleId, shape: Finder['shape'], count: 1 | 2, ask: string, name = 
 export const FINDERS: Finder[] = [
   F('sameValue', 'seg', 2, '長さの数値が同じ辺を、2つなぞりましょう。', '辺の長さが同じ', 'sameLength'),
   F('sameValue', 'ang', 2, '大きさの数値が同じ角を、2つなぞりましょう。', '角の大きさが同じ', 'sameDegree'),
-  F('angleSum', 'ang', 1, '残り2つの角がわかっている三角形で、まだわからない角をなぞりましょう。'),
+  F('angleSum', 'ang', 1, '残り2つの角がわかっている三角形で、まだわからない角をなぞりましょう。', '内角の和から求める角'),
   F('commonSide', 'seg', 1, '2つの三角形の両方に入っている辺を、なぞりましょう。'),
   F('commonAngle', 'ang', 1, '2つの三角形の両方に入っている角を、なぞりましょう。'),
   F('vertical', 'ang', 2, '2直線が交わったところで、向かい合う角を2つなぞりましょう。'),
@@ -35,6 +35,15 @@ export const FINDERS: Finder[] = [
   F('addAngle', 'ang', 2, 'すでに等しいとわかった角に、同じ角をたしてできる角を、2つなぞりましょう。'),
 ];
 
+/** 比べて「等しい」をいう前に、大きさそのものを求める根拠 */
+export const isCalculation = (id: RuleId) => id === 'angleSum';
+
+/** 探し方を、大きさを求めるものと、等しいものを見つけるものに分ける */
+export const finderGroups = (p: Problem) => [
+  { title: 'わからない大きさを求める', finders: findersOf(p).filter((f) => isCalculation(f.rule)) },
+  { title: '等しい辺や角を見つける', finders: findersOf(p).filter((f) => !isCalculation(f.rule)) },
+].filter((g) => g.finders.length);
+
 export const isReadingRule = (id: RuleId) => FINDERS.some((f) => f.rule === id);
 export const findersOf = (p: Problem) => FINDERS.filter((f) => p.rules.includes(f.rule)
   && (f.rule !== 'sameValue' || givens(p).some((g) => parse(g).kind === (f.shape === 'seg' ? 'len' : 'deg'))));
@@ -44,10 +53,11 @@ const sameAs = (p: Problem, a: string) => (b: string) => statementKey(p.figure, 
 const flat = (s: Solution): Solution[] => [...s.kids.flatMap(flat), s];
 const usesCongruence = (s: Solution) => flat(s).some((x) => parse(x.st).kind === 'cong');
 
-/** 模範解答で使う「図から読み取れること」。見つける順に並ぶ */
+/** 模範解答で使う「図から読み取れること」。見つける順に並べ、大きさを求めるものを先にする */
 export function readingSteps(p: Problem): Solution[] {
   const all = flat(p.solution).filter((s) => s.rule !== 'given' && !usesCongruence(s));
-  return all.filter((s, i) => all.findIndex((t) => sameAs(p, s.st)(t.st)) === i);
+  const steps = all.filter((s, i) => all.findIndex((t) => sameAs(p, s.st)(t.st)) === i);
+  return [...steps.filter((s) => isCalculation(s.rule)), ...steps.filter((s) => !isCalculation(s.rule))];
 }
 
 /** なぞったものから、ことがらを作る。教材と同じことがらなら、その書き方にそろえる */

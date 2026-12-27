@@ -1,4 +1,5 @@
 import type { Problem } from '../core/proof';
+import { isCalculation } from '../core/reading';
 import { reasonName } from '../core/rules';
 import { label } from '../core/statement';
 import type { Notes } from '../notes';
@@ -7,6 +8,10 @@ import { classes } from './classes';
 /** 集めたこと。goal を付けると、結論の欄も（まだなら空のまま）見せる */
 export function NoteList({ problem, notes, goal }: { problem: Problem; notes: Notes; goal?: boolean }) {
   if (!notes.given.length) return null;
+  const groups = [
+    { title: '計算で求めたこと', list: notes.found.filter((s) => isCalculation(s.rule)) },
+    { title: '等しいとわかったこと', list: notes.found.filter((s) => !isCalculation(s.rule)) },
+  ].filter((g) => g.list.length);
   return (
     <div className="notes">
       <section>
@@ -17,12 +22,12 @@ export function NoteList({ problem, notes, goal }: { problem: Problem; notes: No
           ))}
         </ul>
       </section>
-      {notes.found.length > 0 && (
-        <section>
-          <h2>図から読み取ったこと</h2>
-          <ul>{notes.found.map((s) => <li key={s.st}><b>{label(s.st)}</b><span>{reasonName(s.rule, s.st)}</span></li>)}</ul>
+      {groups.map((g) => (
+        <section key={g.title}>
+          <h2>{g.title}</h2>
+          <ul>{g.list.map((s) => <li key={s.st}><b>{label(s.st)}</b><span>{reasonName(s.rule, s.st)}</span></li>)}</ul>
         </section>
-      )}
+      ))}
       {goal && (
         <section className={classes('aim', !notes.goal && 'empty')}>
           <h2>証明したいこと（結論）</h2>

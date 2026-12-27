@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Problem } from '../core/proof';
-import { findersOf, howToRead, nextReading, read, readingSteps, type Finder } from '../core/reading';
+import { finderGroups, howToRead, isCalculation, nextReading, read, readingSteps, type Finder } from '../core/reading';
 import { reasonName, rule } from '../core/rules';
 import { label } from '../core/statement';
 import type { Notes } from '../notes';
@@ -38,7 +38,7 @@ export function ReadFigure({ problem, notes, onNotes, onNext }: Props) {
       const r = read(problem, notes.found, finder!, items);
       if ('error' in r) { setMessage(r.error); return; }
       onNotes({ ...notes, found: [...notes.found, r.found] });
-      setMessage(`見つけました！ ${label(r.found.st)}（${reasonName(r.found.rule, r.found.st)}）`);
+      setMessage(`${isCalculation(r.found.rule) ? '求められました！' : '見つけました！'} ${label(r.found.st)}（${reasonName(r.found.rule, r.found.st)}）`);
       setFinder(null);
       setLevel(0);
     },
@@ -64,24 +64,24 @@ export function ReadFigure({ problem, notes, onNotes, onNext }: Props) {
       <section className="work panel">
         <h2 className="title">{next ? '図からいえることは？' : '図から読み取れました'}</h2>
         <div className="talk">
-          <p role="status">{tracer.error || message || prompt}</p>
+          <p role="status">{tracer.error || message || prompt}{!finder && left > 0 && <small>（いまいえること：あと{left}つ）</small>}</p>
           {next && <button type="button" className="hint" onClick={askHint}>ヒント</button>}
           {finder && <button type="button" onClick={() => choose(null)}>探し方をかえる</button>}
         </div>
         {!next && <button type="button" className="go" onClick={onNext}>次へ：ツリーを組む</button>}
         <div className="pieces">
           {finder ? <TraceInput tracer={tracer} figure={problem.figure} /> : (
-            <div>
-              <h2>探し方{left > 0 && `（いま見つけられるもの：あと${left}つ）`}</h2>
+            finderGroups(problem).map((g) => <div key={g.title}>
+              <h2>{g.title}</h2>
               <div>
-                {findersOf(problem).map((f) => (
+                {g.finders.map((f) => (
                   <button
                     key={f.id} type="button" onClick={() => choose(f)}
                     className={classes('piece reason', level === 2 && f.id === next?.finder.id && 'glow')}
                   >{f.name}</button>
                 ))}
               </div>
-            </div>
+            </div>)
           )}
         </div>
         <NoteList problem={problem} notes={notes} goal />

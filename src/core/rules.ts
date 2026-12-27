@@ -178,7 +178,7 @@ export const RULES = {
     },
   },
   angleSum: {
-    name: '三角形の内角の和', because: '三角形の内角の和は180°だ', ask: '三角形の残り2つの角は分かっていませんか？',
+    name: '三角形の内角の和は180°', because: '三角形の内角の和は180°だ', ask: '三角形の残り2つの角は分かっていませんか？',
     concludes: ['deg'], premises: ['deg', 'deg'],
     check: (fig, s, ps) => {
       const all = [s, ...ps] as (Of<'deg'> | null)[];
