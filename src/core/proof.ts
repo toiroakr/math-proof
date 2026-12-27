@@ -12,6 +12,8 @@ export interface Problem {
   /** {表示|ことがら} の部分が条件になる。1つの表示から複数いえるときは ; で区切る */
   text: string;
   figure: Figure;
+  /** 問題文ではなく、図に印や数値でかいてある条件 */
+  figureGivens?: string[];
   /** 仮定以外のことがらのピース。△≡△ は図をなぞって作るので入れない */
   pieces: string[];
   rules: RuleId[];
@@ -57,7 +59,7 @@ export function textParts(problem: Problem): TextPart[] {
 }
 
 export function givens(problem: Problem): string[] {
-  return textParts(problem).flatMap((p) => p.sts ?? []);
+  return [...textParts(problem).flatMap((p) => p.sts ?? []), ...(problem.figureGivens ?? [])];
 }
 
 export function isGiven(problem: Problem, st: string): boolean {
@@ -163,7 +165,7 @@ export function evaluate(problem: Problem, root: ProofNode): Status {
     }
     if (!n.rule) return false;
     let e: RuleError | null;
-    if (n.rule === 'given') e = isGiven(problem, n.st) ? null : { msg: 'これは問題文に書かれていません。ここには問題文の条件が入ります。' };
+    if (n.rule === 'given') e = isGiven(problem, n.st) ? null : { msg: 'これは、問題文や図に書かれた条件ではありません。ここには条件が入ります。' };
     else e = checkRule(figure, n.rule, n.st, n.kids.map((k) => k.st));
     if (e) {
       const at = e.at === undefined ? n.id : n.kids[e.at].id;

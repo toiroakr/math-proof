@@ -69,6 +69,71 @@ export const CHAPTERS: { title: string; problems: Problem[] }[] = [
     ],
   },
   {
+    title: '図に条件が書いてある問題',
+    problems: [
+      {
+        id: 'figure-values',
+        title: '図の数値を読む',
+        text: '図の四角形ABCDで、△ABC≡△ADCを証明しなさい。',
+        figureGivens: ['AB=5cm', 'AD=5cm', '∠BAC=50°', '∠DAC=50°'],
+        figure: {
+          points: { A: [0, 100], B: [83.56, 0.41], C: [230, 100], D: [83.56, 199.59] },
+          segments: ['AB', 'BC', 'CD', 'DA', 'AC'],
+        },
+        pieces: ['AB=AD', 'AC=AC', 'BC=DC', '∠BAC=∠DAC', '∠ABC=∠ADC', '∠ACB=∠ACD'],
+        rules: ['sss', 'sas', 'asa', 'sameValue', 'commonSide', 'vertical'],
+        solution: S('△ABC≡△ADC', 'sas',
+          S('AB=AD', 'sameValue', S('AB=5cm', 'given'), S('AD=5cm', 'given')),
+          S('∠BAC=∠DAC', 'sameValue', S('∠BAC=50°', 'given'), S('∠DAC=50°', 'given')),
+          S('AC=AC', 'commonSide')),
+      },
+      {
+        id: 'figure-marks',
+        title: '図の印を読む',
+        text: '図で、同じ印を付けたところは、それぞれ等しい。このとき、OC=ODを証明しなさい。',
+        figureGivens: ['OA=OB', '∠OAC=∠OBD'],
+        figure: {
+          points: { A: [0, 30], B: [260, 170], C: [40, 190], D: [220, 10], O: [130, 100] },
+          segments: ['AB', 'CD', 'AC', 'BD'],
+          lines: ['AOB', 'COD'],
+          labelDir: { O: [0, -1.1] },
+        },
+        pieces: ['∠AOC=∠BOD', '∠ACO=∠BDO', 'AC=BD'],
+        rules: ['sss', 'sas', 'asa', 'cpSide', 'cpAngle', 'vertical', 'commonSide', 'commonAngle'],
+        solution: S('OC=OD', 'cpSide', S('△OAC≡△OBD', 'asa',
+          S('∠OAC=∠OBD', 'given'), S('OA=OB', 'given'), S('∠AOC=∠BOD', 'vertical'))),
+      },
+      {
+        id: 'figure-parallel',
+        title: '文と図の両方を読む',
+        text: '図の四角形ABCDで{AD=BC}のとき、AB=CDを証明しなさい。',
+        figureGivens: ['AD∥BC'],
+        figure: {
+          points: { A: [60, 0], B: [0, 150], C: [200, 150], D: [260, 0] },
+          segments: ['AB', 'BC', 'CD', 'DA', 'AC'],
+        },
+        pieces: ['AC=CA', '∠DAC=∠BCA', '∠BAC=∠DCA', '∠ABC=∠CDA'],
+        rules: ['sss', 'sas', 'asa', 'cpSide', 'cpAngle', 'commonSide', 'vertical', 'alternate', 'correspondingAngle'],
+        solution: S('AB=CD', 'cpSide', S('△ABC≡△CDA', 'sas',
+          S('AD=BC', 'given'), S('∠DAC=∠BCA', 'alternate', S('AD∥BC', 'given')), S('AC=CA', 'commonSide'))),
+      },
+      {
+        id: 'figure-right',
+        title: '直角の印を見つける',
+        text: '図の四角形ABCDで、同じ印を付けた辺は等しい。このとき、BC=DCを証明しなさい。',
+        figureGivens: ['AB=AD', '∠ABC=∠ADC=90°'],
+        figure: {
+          points: { A: [0, 110], B: [80, 0.91], C: [228.75, 110], D: [80, 219.09] },
+          segments: ['AB', 'BC', 'CD', 'DA', 'AC'],
+        },
+        pieces: ['AC=AC', '∠BAC=∠DAC', '∠ACB=∠ACD'],
+        rules: ['sss', 'sas', 'asa', 'rhs', 'rha', 'cpSide', 'cpAngle', 'commonSide', 'vertical'],
+        solution: S('BC=DC', 'cpSide', S('△ABC≡△ADC', 'rhs',
+          S('∠ABC=∠ADC=90°', 'given'), S('AC=AC', 'commonSide'), S('AB=AD', 'given'))),
+      },
+    ],
+  },
+  {
     title: '合同から、辺や角へ',
     problems: [
       {

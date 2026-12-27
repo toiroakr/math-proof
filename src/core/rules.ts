@@ -116,7 +116,7 @@ const triAngles = (fig: Figure, t: string) => [0, 1, 2].map((i) => angleOf(fig, 
 
 export const RULES = {
   given: {
-    name: '仮定', because: '仮定', ask: '問題文をもう一度読んでみましょう。書いてあることを使えませんか？',
+    name: '仮定', because: '仮定', ask: '問題文と図の印を見直してみましょう。書いてある条件を使えませんか？',
     concludes: ['seg', 'ang', 'para', 'len', 'deg', 'mid', 'bis', 'equi'], premises: [],
     check: () => null, // 問題文にあるかどうかは proof.ts で見る
   },
@@ -160,7 +160,7 @@ export const RULES = {
     concludes: ['ang'], premises: ['cong'], check: corresponding,
   },
   sameValue: {
-    name: '数値が同じ', because: '', ask: '問題文の数値を見くらべてみましょう。',
+    name: '数値が同じ', because: '', ask: '書いてある数値を見くらべてみましょう。',
     concludes: ['seg', 'ang'], premises: ['val', 'val'],
     check: (fig, s, ps) => {
       const keys = s.kind === 'seg' ? [segKey(s.a), segKey(s.b)] : [angKey(fig, (s as Of<'ang'>).a), angKey(fig, (s as Of<'ang'>).b)];

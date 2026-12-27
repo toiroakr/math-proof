@@ -3,7 +3,7 @@ import type { Figure } from '../core/figure';
 import { extend, LENGTH, whyNotShape, type Shape } from '../core/trace';
 import type { Trace } from './FigureBoard';
 
-export interface Spec { shape: Shape; count: 1 | 2 }
+export interface Spec { shape: Shape; count: 1 | 2; id?: string }
 export interface Tracer {
   spec: Spec | null;
   trace: Trace | null;

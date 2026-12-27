@@ -18,7 +18,7 @@ export function Question({ problem, marks, focus, trace, ref, phrase = underline
   return (
     <section className="question" aria-label="問題">
       <p className="text">{textParts(problem).map((t, i) => phrase(t, i))}</p>
-      <figure ref={ref}><FigureBoard figure={problem.figure} marks={marks} focus={focus} trace={trace} /></figure>
+      <figure ref={ref}><FigureBoard figure={problem.figure} printed={problem.figureGivens} marks={marks} focus={focus} trace={trace} /></figure>
     </section>
   );
 }

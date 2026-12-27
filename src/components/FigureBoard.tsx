@@ -16,6 +16,8 @@ export interface Trace {
 
 interface Props {
   figure: Figure;
+  /** 最初から図にかいてある条件。読み取るまでは白い印で見せる */
+  printed?: string[];
   /** 印をつけることがら */
   marks?: string[];
   /** 太いチョークでなぞることがら */
@@ -23,9 +25,9 @@ interface Props {
   trace?: Trace | null;
 }
 
-export function FigureBoard({ figure, marks = [], focus = null, trace = null }: Props) {
+export function FigureBoard({ figure, printed = [], marks = [], focus = null, trace = null }: Props) {
   const { box, names, line, draw, spotlight } = useMemo(() => drawing(figure), [figure]);
-  const { shapes, texts } = draw(marks);
+  const { shapes, texts } = draw(marks, printed);
   const svg = useRef<SVGSVGElement>(null);
   const tracing = useRef(false);
 
@@ -63,7 +65,7 @@ export function FigureBoard({ figure, marks = [], focus = null, trace = null }: 
         })}
         {trace?.next && <circle cx={figure.points[trace.next][0]} cy={figure.points[trace.next][1]} r="13" className="ring" />}
         {shapes.map((s, i) => <path key={i} d={s.d} className={`${s.cls} ${s.color}`} />)}
-        {texts.map((t, i) => <text key={i} x={t.x} y={t.y} className="num">{t.t}</text>)}
+        {texts.map((t, i) => <text key={i} x={t.x} y={t.y} className={`num ${t.color}`}>{t.t}</text>)}
         {names.map((n) => <text key={n.c} x={n.x} y={n.y}>{n.c}</text>)}
       </svg>
     </div>

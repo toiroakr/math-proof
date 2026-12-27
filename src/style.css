@@ -37,7 +37,7 @@ button { -webkit-tap-highlight-color: transparent; font: inherit; color: inherit
 .blackboard .spot { stroke: var(--c); stroke-width: 9; opacity: .75; }
 .blackboard .fill { fill: var(--c); opacity: .42; }
 .blackboard text { fill: var(--board-ink); font-size: 17px; font-weight: 700; text-anchor: middle; dominant-baseline: central; }
-.blackboard .num { font-size: 14px; }
+.blackboard .num { font-size: 14px; fill: var(--c); }
 .white { --c: #f6f7ef; } .yellow { --c: #ffe169; } .pink { --c: #ff9fbd; } .blue { --c: #8fd4ff; } .lime { --c: #b9ee8b; } .orange { --c: #ffb679; }
 
 /* 一覧 */
@@ -170,6 +170,9 @@ button { -webkit-tap-highlight-color: transparent; font: inherit; color: inherit
   .play { padding-top: 8px; gap: 12px; }
   .text { line-height: 1.85; margin-bottom: 6px; }
   .question .blackboard { height: 25vh; min-height: 170px; margin: 0 -8px; }
+  .play:has(.panel) .blackboard { height: 32vh; min-height: 215px; padding: 0; }
+  .question .blackboard text { font-size: 20px; }
+  .question .blackboard .num { font-size: 18px; }
   .view { height: 40vh; min-height: 240px; margin: 0 -8px; }
   .graph { scroll-margin-bottom: 128px; }
   .lead { display: none; }

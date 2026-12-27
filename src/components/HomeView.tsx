@@ -23,7 +23,7 @@ export function HomeView() {
                 return (
                   <li key={p.id}>
                     <a className="card" href={`#${p.id}-${next}`}>
-                      <FigureBoard figure={p.figure} />
+                      <FigureBoard figure={p.figure} printed={p.figureGivens} />
                       <strong>{p.title}</strong>
                       <span className="prove">{label(p.solution.st)} を証明</span>
                     </a>

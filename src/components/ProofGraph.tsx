@@ -5,6 +5,8 @@ import { classes } from './classes';
 
 interface Props {
   root: ProofNode;
+  /** 図にかいてある条件 */
+  printed: string[];
   sel: Slot | null;
   status: Status;
   onSelect: (slot: Slot) => void;
@@ -17,7 +19,7 @@ interface Props {
 const READABLE = 0.88;
 const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
 
-export function ProofGraph({ root, sel, status, onSelect, onLook, children }: Props) {
+export function ProofGraph({ root, printed, sel, status, onSelect, onLook, children }: Props) {
   const graph = useMemo(() => layout(root), [root]);
   const view = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 800, h: 480 });
@@ -96,7 +98,7 @@ export function ProofGraph({ root, sel, status, onSelect, onLook, children }: Pr
                 onPointerEnter={() => onLook(node.st)} onPointerLeave={() => onLook(null)}
               >
                 {part === 'st' && node.kind === 'goal' && <small>結論</small>}
-                {part === 'st' && node.rule === 'given' && <small>問題文より</small>}
+                {part === 'st' && node.rule === 'given' && <small>{node.st && printed.includes(node.st) ? '図の印より' : '条件'}</small>}
                 <span>{text}</span>
               </button>
             ))}

@@ -8,6 +8,7 @@ import {
 } from '../src/core/proof';
 import { checkRule, rule, RULES, type RuleId } from '../src/core/rules';
 import { parse } from '../src/core/statement';
+import { markerOf, MARKERS, readMark } from '../src/core/marks';
 import { nextReading, read, readable, readingSteps, unproven, FINDERS } from '../src/core/reading';
 import { extend, triangles, whyNotShape } from '../src/core/trace';
 import { writeup } from '../src/core/writeup';
@@ -172,7 +173,7 @@ describe('誤りの指摘', () => {
     const p = byId('crossing');
     const root = start(p, 3);
     putRule(root, 'given');
-    expect(evaluate(p, root).errors.get(root.id)).toContain('問題文に書かれていません');
+    expect(evaluate(p, root).errors.get(root.id)).toContain('条件ではありません');
   });
   it('穴うめでも、仮定のことがらは最初から埋まっていない', () => {
     for (const p of PROBLEMS) {
@@ -214,6 +215,19 @@ describe('図から読み取る', () => {
     }
     expect(unproven(cross)).toEqual(['∠OAC=∠OBD', '∠ACO=∠BDO']);
     expect(unproven(byId('two-congruences'))).toContain('∠BAE=∠DAE');
+  });
+  it('図の印は、意味と場所の両方が合ったときだけ条件になる', () => {
+    for (const p of PROBLEMS) {
+      for (const st of p.figureGivens ?? []) {
+        const { marker, items } = markerOf(st);
+        expect(readMark(p, marker, items), st).toBe(st);
+        expect(readMark(p, marker, items.toReversed()), st).toBe(st);
+        for (const m of MARKERS) if (m !== marker && m.shape === marker.shape) expect(readMark(p, m, [items[0], items[1] ?? items[0]])).not.toBe(st);
+        // 本文にも書いてあると、図を読む意味がなくなる
+        expect(textParts(p).flatMap((t) => t.sts ?? [])).not.toContain(st);
+      }
+    }
+    expect(readMark(byId('figure-marks'), MARKERS[0], ['OA', 'OC'])).toBeNull();
   });
   it('問題文から、条件と結論を取り出せる', () => {
     for (const p of PROBLEMS) expect(textParts(p).filter((t) => t.goal), p.id).toHaveLength(1);

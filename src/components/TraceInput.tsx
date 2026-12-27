@@ -18,7 +18,7 @@ export function TraceInput({ tracer: { spec, trace, draft, erase }, figure }: { 
       <h2>図の点をなぞるか、点の名前をえらぶ</h2>
       <div className="built" aria-live="polite">
         {box(0)}
-        {spec.count === 2 && <>{spec.shape === 'tri' ? '≡' : '='}{box(1)}</>}
+        {spec.count === 2 && <>{spec.shape === 'tri' ? '≡' : spec.id === 'para' ? '∥' : '='}{box(1)}</>}
       </div>
       <div>
         <button type="button" className="piece erase" disabled={!draft.join('')} onClick={erase}>1つ消す</button>

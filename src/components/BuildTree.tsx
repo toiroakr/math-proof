@@ -207,7 +207,7 @@ export function BuildTree({ problem, stage, notes }: { problem: Problem; stage: 
         <section className="work" aria-label="証明ツリー">
           <p className="lead">{STAGES[stage - 1].lead}</p>
           <ProofGraph
-            root={root} sel={sel} status={status} onLook={setLooking}
+            root={root} printed={problem.figureGivens ?? []} sel={sel} status={status} onLook={setLooking}
             onSelect={(slot) => { setSel(slot); setLooking(null); setMessage(''); tracer.clear(); }}
           >
             <button type="button" disabled={!history.length} onClick={reset}>ツリーを消す</button>

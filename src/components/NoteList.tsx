@@ -10,7 +10,7 @@ export function NoteList({ problem, notes }: { problem: Problem; notes: Notes })
       <h2>集めたこと</h2>
       <ul>
         {notes.goal && <li><b>{label(problem.solution.st)}</b><span>証明したいこと（結論）</span></li>}
-        {notes.given.map((st) => <li key={st}><b>{label(st)}</b><span>問題文の条件</span></li>)}
+        {notes.given.map((st) => <li key={st}><b>{label(st)}</b><span>{problem.figureGivens?.includes(st) ? '図の印の条件' : '問題文の条件'}</span></li>)}
         {notes.found.map((s) => <li key={s.st}><b>{label(s.st)}</b><span>{rule(s.rule).name}</span></li>)}
       </ul>
     </section>

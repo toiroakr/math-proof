@@ -60,18 +60,19 @@ export function drawing(figure: Figure) {
   const line = (s: string) => `M${at(s[0])}L${at(s[1])}`;
   const area = (t: string) => `M${[...t].map((c) => at(c).join(' ')).join('L')}Z`;
 
-  function draw(marks: string[]) {
+  function draw(marks: string[], printed: string[]) {
+    const read = new Set(marks.map((m) => statementKey(figure, m)));
     const shapes: Shape[] = [];
     const texts: Text[] = [];
     const count = { seg: 0, ang: 0 };
     const seen = new Set<string>();
     let hue = 0;
-    for (const m of marks) {
+    for (const m of [...printed, ...marks]) {
       const key = statementKey(figure, m);
       if (seen.has(key)) continue;
       seen.add(key);
       const s = parse(m);
-      const color = CHALK[hue % CHALK.length];
+      const color = read.has(key) ? CHALK[hue % CHALK.length] : 'white';
       if (s.kind === 'cong') continue;
       if (s.kind === 'seg') {
         const n = (count.seg++ % 3) + 1;
@@ -88,13 +89,15 @@ export function drawing(figure: Figure) {
         const [p, u] = [mid(s.a), dir(s.a[0], s.a[1])];
         const tri = [...Object.keys(figure.points)].filter((c) => figure.segments.some((g) => g.includes(c) && g.includes(s.a[0])) && figure.segments.some((g) => g.includes(c) && g.includes(s.a[1])) && !s.a.includes(c))[0];
         const out = tri && (at(tri)[0] - p[0]) * -u[1] + (at(tri)[1] - p[1]) * u[0] > 0 ? -1 : 1;
-        texts.push({ x: p[0] - u[1] * 18 * out, y: p[1] + u[0] * 16 * out, t: `${s.value}cm`, color: 'white' });
+        texts.push({ x: p[0] - u[1] * 30 * out, y: p[1] + u[0] * 16 * out, t: `${s.value}cm`, color });
+        hue++;
       } else if (s.kind === 'deg') {
         const v = at(s.a[1]);
         const [a, b] = [dir(s.a[1], s.a[0]), dir(s.a[1], s.a[2])];
         const u = unit([a[0] + b[0], a[1] + b[1]]);
-        shapes.push({ d: arc(s.a, 1, false, 15), cls: 'mark', color: 'white' });
-        texts.push({ x: v[0] + u[0] * 47, y: v[1] + u[1] * 45, t: `${s.value}°`, color: 'white' });
+        shapes.push({ d: arc(s.a, 1, false, 15), cls: 'mark', color });
+        texts.push({ x: v[0] + u[0] * 47, y: v[1] + u[1] * 45, t: `${s.value}°`, color });
+        hue++;
       }
     }
     return { shapes, texts };
