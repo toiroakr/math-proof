@@ -66,7 +66,7 @@ export function ReadFigure({ problem, notes, onNotes, onNext }: Props) {
           {next && <button type="button" className="hint" onClick={askHint}>ヒント</button>}
           {finder && <button type="button" onClick={() => choose(null)}>探し方をかえる</button>}
         </div>
-        {!next && <button type="button" className="go" onClick={onNext}>次へ：ツリーを組む</button>}
+        {!next && <button type="button" className="go" onClick={onNext}>次へ：証明を組み立てる</button>}
         <div className="pieces">
           {finder ? <PickInput picker={picker} /> : (
             finderGroups(problem).map((g) => <div key={g.title}>

@@ -14,7 +14,7 @@ const PHASES: { id: Phase; name: string }[] = [
   { id: 1, name: '条件' },
   { id: 2, name: '証明したいこと' },
   { id: 3, name: '図を読む' },
-  { id: 4, name: 'ツリー' },
+  { id: 4, name: '証明' },
 ];
 
 /** 集めたことから、どこまで進めるか */

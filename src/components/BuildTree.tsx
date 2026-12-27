@@ -210,13 +210,13 @@ export function BuildTree({ problem, stage, notes }: { problem: Problem; stage: 
           focus={looking ?? (status.proven || tracer.draft.join('') ? null : selNode?.st)}
         />
 
-        <section className="work" aria-label="証明ツリー">
+        <section className="work" aria-label="証明の組み立て">
           <p className="lead">{STAGES[stage - 1].lead}</p>
           <ProofGraph
             root={root} printed={problem.figureGivens ?? []} sel={sel} status={status} onLook={setLooking}
             onSelect={(slot) => { setSel(slot); setLooking(null); setMessage(''); tracer.clear(); }}
           >
-            <button type="button" disabled={!history.length} onClick={reset}>ツリーを消す</button>
+            <button type="button" disabled={!history.length} onClick={reset}>証明を消す</button>
             {removable && <button type="button" onClick={remove}>はずす</button>}
           </ProofGraph>
           {errors.length > 0 && (
