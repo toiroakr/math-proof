@@ -111,7 +111,7 @@ export const CHAPTERS: { title: string; problems: Problem[] }[] = [
           points: { A: [70, 0], B: [0, 115], C: [240, 115], M: [120, 115], D: [170, 230] },
           segments: ['AB', 'BC', 'CA', 'AD', 'CD'],
           lines: ['BMC', 'AMD'],
-          labelDir: { M: [-0.6, 1.1] },
+          labelDir: { M: [-0.6, 1.1], C: [0.7, -1] },
         },
         pieces: ['BM=CM', 'AB=DC', '∠AMB=∠DMC', '∠ABM=∠DCM', '∠BAM=∠CDM'],
         rules: ['sss', 'sas', 'asa', 'cpSide', 'cpAngle', 'vertical', 'midpoint', 'alternate', 'alternateConverse'],
@@ -141,8 +141,7 @@ export const CHAPTERS: { title: string; problems: Problem[] }[] = [
       {
         id: 'altitudes',
         title: '2本の垂線',
-        text: '{AB=AC}の二等辺三角形ABCで、頂点B、Cから辺AC、ABに{垂線BD、CE|∠BDC=∠CEB=90°}をひく。このとき、BD=CEを証明しなさい。',
-        alsoGiven: ['∠ADB=∠AEC=90°'],
+        text: '{AB=AC}の二等辺三角形ABCで、頂点B、Cから辺AC、ABに{垂線BD、CE|∠BDC=∠CEB=90°;∠ADB=∠AEC=90°}をひく。このとき、BD=CEを証明しなさい。',
         figure: {
           points: { ...iso, D: foot(iso.B, iso.A, iso.C), E: foot(iso.C, iso.A, iso.B) },
           segments: ['AB', 'BC', 'CA', 'BD', 'CE'],

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { layout } from '../core/layout';
 import type { ProofNode, Slot, Status } from '../core/proof';
 import { classes } from './classes';
@@ -9,13 +9,15 @@ interface Props {
   status: Status;
   onSelect: (slot: Slot) => void;
   onLook: (st: string | null) => void;
+  /** 拡大・縮小の横に並べるボタン */
+  children?: ReactNode;
 }
 
 /** 自動で縮めるのは、文字が読める大きさまで。それ以上はスクロールで見る */
 const READABLE = 0.88;
 const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
 
-export function ProofGraph({ root, sel, status, onSelect, onLook }: Props) {
+export function ProofGraph({ root, sel, status, onSelect, onLook, children }: Props) {
   const graph = useMemo(() => layout(root), [root]);
   const view = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 800, h: 480 });
@@ -102,6 +104,8 @@ export function ProofGraph({ root, sel, status, onSelect, onLook }: Props) {
         </div>
       </div>
       <div className="zoom">
+        {children}
+        <i />
         <button type="button" aria-label="縮小" onClick={() => step(1 / 1.25)}>−</button>
         <button type="button" aria-label="拡大" onClick={() => step(1.25)}>＋</button>
         <button type="button" onClick={() => setZoom(scale === whole ? Math.max(READABLE, whole) : whole)}>{scale === whole && whole < READABLE ? 'もとの大きさ' : '全体を見る'}</button>

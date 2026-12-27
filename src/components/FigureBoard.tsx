@@ -4,10 +4,12 @@ import { drawing } from './drawing';
 
 /** 図の点をなぞって三角形を作っているときの状態 */
 export interface Trace {
-  /** 作っている三角形（1つまたは2つ） */
+  /** なぞっている形（1つまたは2つ） */
   draft: string[];
   /** ヒントで光らせる点 */
   next?: string;
+  /** 三角形のように、最後の点から最初の点へもどって閉じる形か */
+  closed: boolean;
   onPoint: (c: string) => void;
   onRelease: () => void;
 }
@@ -53,7 +55,7 @@ export function FigureBoard({ figure, marks = [], focus = null, trace = null }: 
         {spotlight(focus).map((s, i) => <path key={i} d={s.d} className={`${s.cls} ${s.color}`} />)}
         {figure.segments.map((s) => <path key={s} d={line(s)} className="edge" />)}
         {trace?.draft.map((t, i) => t && (
-          <path key={`t${i}`} className={`path ${colors[i]}`} d={`M${[...t].map((c) => figure.points[c].join(' ')).join('L')}${t.length === 3 ? 'Z' : ''}`} />
+          <path key={`t${i}`} className={`path ${colors[i]}`} d={`M${[...t].map((c) => figure.points[c].join(' ')).join('L')}${trace.closed && t.length === 3 ? 'Z' : ''}`} />
         ))}
         {trace && Object.entries(figure.points).map(([c, [x, y]]) => {
           const i = trace.draft.findLastIndex((t) => t.includes(c));

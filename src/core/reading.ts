@@ -1,0 +1,131 @@
+import { degrees, statementKey } from './figure';
+import { givens, S, type Problem, type Solution } from './proof';
+import { checkRule, rule, type RuleId } from './rules';
+import { fits, parse } from './statement';
+import { trianglesWith, type Shape } from './trace';
+
+/** 図の読み取り方。合同を使わずにいえることだけを扱う */
+export interface Finder {
+  id: string;
+  rule: RuleId;
+  name: string;
+  shape: Exclude<Shape, 'tri'>;
+  /** なぞる数。「共通な辺」や「残りの角」は1つ */
+  count: 1 | 2;
+  ask: string;
+}
+
+const F = (r: RuleId, shape: Finder['shape'], count: 1 | 2, ask: string, name = rule(r).name, id: string = r): Finder =>
+  ({ id, rule: r, name, shape, count, ask });
+
+export const FINDERS: Finder[] = [
+  F('sameValue', 'seg', 2, '数値が同じ辺を、2つなぞりましょう。', '長さが同じ', 'sameLength'),
+  F('sameValue', 'ang', 2, '数値が同じ角を、2つなぞりましょう。', '角度が同じ', 'sameDegree'),
+  F('angleSum', 'ang', 1, '残り2つの角がわかっている三角形で、まだわからない角をなぞりましょう。'),
+  F('commonSide', 'seg', 1, '2つの三角形の両方に入っている辺を、なぞりましょう。'),
+  F('commonAngle', 'ang', 1, '2つの三角形の両方に入っている角を、なぞりましょう。'),
+  F('vertical', 'ang', 2, '2直線が交わったところで、向かい合う角を2つなぞりましょう。'),
+  F('alternate', 'ang', 2, '平行な2直線にななめの線が交わってできる、互いちがいの角を2つなぞりましょう。'),
+  F('correspondingAngle', 'ang', 2, '平行な2直線にななめの線が交わってできる、同じ位置の角を2つなぞりましょう。'),
+  F('midpoint', 'seg', 2, '中点で分けられた2つの辺を、なぞりましょう。', '中点で分けた辺'),
+  F('bisector', 'ang', 2, '二等分線で分けられた2つの角を、なぞりましょう。', '二等分線で分けた角'),
+  F('isoBase', 'ang', 2, '二等辺三角形の、等しい角を2つなぞりましょう。'),
+  F('equiSide', 'seg', 2, '同じ正三角形の辺を、2つなぞりましょう。'),
+  F('equiAngle', 'ang', 2, '2つの正三角形から、角を1つずつなぞりましょう。'),
+  F('addAngle', 'ang', 2, 'すでに等しいとわかった角に、同じ角をたしてできる角を、2つなぞりましょう。'),
+];
+
+export const isReadingRule = (id: RuleId) => FINDERS.some((f) => f.rule === id);
+export const findersOf = (p: Problem) => FINDERS.filter((f) => p.rules.includes(f.rule)
+  && (f.rule !== 'sameValue' || givens(p).some((g) => parse(g).kind === (f.shape === 'seg' ? 'len' : 'deg'))));
+
+const sameAs = (p: Problem, a: string) => (b: string) => statementKey(p.figure, a) === statementKey(p.figure, b);
+
+const flat = (s: Solution): Solution[] => [...s.kids.flatMap(flat), s];
+const usesCongruence = (s: Solution) => flat(s).some((x) => parse(x.st).kind === 'cong');
+
+/** 模範解答で使う「図から読み取れること」。見つける順に並ぶ */
+export function readingSteps(p: Problem): Solution[] {
+  const all = flat(p.solution).filter((s) => s.rule !== 'given' && !usesCongruence(s));
+  return all.filter((s, i) => all.findIndex((t) => sameAs(p, s.st)(t.st)) === i);
+}
+
+/** なぞったものから、ことがらを作る。教材と同じことがらなら、その書き方にそろえる */
+function toStatement(p: Problem, f: Finder, [a, b = a]: string[]): string {
+  const st = f.rule === 'angleSum' ? `∠${a}=${Math.round(degrees(p.figure, a))}°`
+    : f.shape === 'seg' ? `${a}=${b}` : `∠${a}=∠${b}`;
+  return [...p.pieces, ...readingSteps(p).map((s) => s.st)].find(sameAs(p, st)) ?? st;
+}
+
+/** 条件と、これまでに見つけたことから、それがいえるかを確かめる */
+export function read(p: Problem, found: Solution[], f: Finder, items: string[]): { found: Solution } | { error: string } {
+  const st = toStatement(p, f, items);
+  if (found.some((s) => sameAs(p, st)(s.st))) return { error: 'それは、もう見つけています。' };
+  if (f.count === 1 && f.rule !== 'angleSum' && trianglesWith(p.figure, f.shape, items[0]) < 2) {
+    return { error: `これは、2つの三角形の両方に入っている${f.shape === 'seg' ? '辺' : '角'}ではありません。` };
+  }
+  const known = [...givens(p).map((g) => S(g, 'given')), ...found];
+  const tuples = rule(f.rule).premises.reduce<Solution[][]>(
+    (ts, kind) => ts.flatMap((t) => known.filter((k) => fits(k.st, kind)).map((k) => [...t, k])), [[]]);
+  const errors = new Set<string>();
+  for (const kids of tuples) {
+    const e = checkRule(p.figure, f.rule, st, kids.map((k) => k.st));
+    if (!e) {
+      // 前提が2つのときは、ことがらの左辺・右辺と同じ順に並べる
+      const s = parse(st);
+      const swap = f.rule === 'sameValue' && 'a' in s && ![...s.a].every((c) => kids[0].st.includes(c));
+      return { found: S(st, f.rule, ...(swap ? kids.reverse() : kids)) };
+    }
+    errors.add(e.msg);
+  }
+  if (f.rule === 'angleSum') return { error: 'この角をふくむ三角形で、残り2つの角がまだわかっていません。' };
+  if (!errors.size) return { error: `「${f.name}」をいうための条件が、まだ見つかっていません。` };
+  return { error: errors.size === 1 ? [...errors][0] : `これは「${f.name}」にはなっていません。` };
+}
+
+/** そのことがらを見つけるときの、読み取り方となぞるもの */
+export function howToRead(p: Problem, st: string, r: RuleId): { finder: Finder; items: string[] } | null {
+  const s = parse(st);
+  if (s.kind !== 'seg' && s.kind !== 'ang' && s.kind !== 'deg') return null;
+  const finder = findersOf(p).find((f) => f.rule === r && f.shape === (s.kind === 'seg' ? 'seg' : 'ang'));
+  if (!finder) return null;
+  return { finder, items: finder.count === 1 || s.kind === 'deg' ? [s.a] : [s.a, s.b] };
+}
+
+/** 次に見つけるとよいこと。そろっていれば null */
+export function nextReading(p: Problem, found: Solution[]) {
+  const s = readingSteps(p).find((x) => !found.some((y) => sameAs(p, x.st)(y.st)));
+  return s ? howToRead(p, s.st, s.rule) : null;
+}
+
+/** 合同を使わなくてもいえるピースを、すべて見つけたもの */
+export function readable(p: Problem): Solution[] {
+  const found: Solution[] = [];
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const st of [...readingSteps(p).map((s) => s.st), ...p.pieces]) {
+      for (const f of findersOf(p)) {
+        const how = howToRead(p, st, f.rule);
+        const r = how && !found.some((s) => sameAs(p, st)(s.st)) ? read(p, found, how.finder, how.items) : null;
+        if (r && 'found' in r && sameAs(p, st)(r.found.st)) { found.push(r.found); grew = true; }
+      }
+    }
+  }
+  return found;
+}
+
+/** 読み取りだけではいえず、証明しないとわからないピース */
+export function unproven(p: Problem): string[] {
+  const known = readable(p);
+  return p.pieces.filter((st) => !known.some((s) => sameAs(p, st)(s.st)));
+}
+
+/** 保存してあった記録が、いまの教材でも正しいか */
+export function stillValid(p: Problem, s: Solution): boolean {
+  try {
+    if (s.rule === 'given') return givens(p).some(sameAs(p, s.st));
+    return s.kids.every((k) => stillValid(p, k)) && checkRule(p.figure, s.rule, s.st, s.kids.map((k) => k.st)) === null;
+  } catch {
+    return false;
+  }
+}

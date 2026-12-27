@@ -3,12 +3,13 @@ import { degrees, statementKey, type Figure } from '../src/core/figure';
 import { hint } from '../src/core/hint';
 import { layout } from '../src/core/layout';
 import {
-  evaluate, find, givens, isGiven, putRule, putStatement, start, walk, whyNotRule, whyNotStatement,
+  evaluate, find, givens, isGiven, putRule, putStatement, start, textParts, walk, whyNotRule, whyNotStatement,
   type Problem, type ProofNode, type Solution, type Stage,
 } from '../src/core/proof';
 import { checkRule, rule, RULES, type RuleId } from '../src/core/rules';
 import { parse } from '../src/core/statement';
-import { extend, whyNotTriangle } from '../src/core/trace';
+import { nextReading, read, readable, readingSteps, stillValid, unproven, FINDERS } from '../src/core/reading';
+import { extend, triangles, whyNotShape } from '../src/core/trace';
 import { writeup } from '../src/core/writeup';
 import { PROBLEMS } from '../src/problems';
 
@@ -37,11 +38,20 @@ function holds(f: Figure, text: string): boolean {
 
 /** なぞって作れる △≡△ のすべて（対応順のちがいもふくむ） */
 function traceable(f: Figure): string[] {
-  const c = Object.keys(f.points);
-  const tris = c.flatMap((a, i) => c.slice(i + 1).flatMap((b, j) => c.slice(i + j + 2).map((d) => a + b + d)))
-    .filter((t) => whyNotTriangle(f, t) === null);
+  const tris = triangles(f);
   const orders = ([a, b, d]: string) => [a + b + d, a + d + b, b + a + d, b + d + a, d + a + b, d + b + a];
   return tris.flatMap((t, i) => tris.slice(i + 1).flatMap((u) => orders(u).map((v) => `△${t}≡△${v}`)));
+}
+
+/** 読み取りのヒントだけに従って、図から必要なことを集める */
+function readByHints(p: Problem): Solution[] {
+  const found: Solution[] = [];
+  for (let h = nextReading(p, found); h; h = nextReading(p, found)) {
+    const r = read(p, found, h.finder, h.items);
+    if ('error' in r) throw new Error(`${p.id} ${h.finder.name}: ${r.error}`);
+    found.push(r.found);
+  }
+  return found;
 }
 
 const flat = (s: Solution): Solution[] => [s, ...s.kids.flatMap(flat)];
@@ -49,6 +59,7 @@ const flat = (s: Solution): Solution[] => [s, ...s.kids.flatMap(flat)];
 /** ヒントだけに従って最後まで解く */
 function solveByHints(p: Problem, stage: Stage): ProofNode {
   const root = start(p, stage);
+  const found = readByHints(p);
   for (let i = 0; i < 60; i++) {
     const h = hint(p, root);
     if (!h) break;
@@ -56,7 +67,7 @@ function solveByHints(p: Problem, stage: Stage): ProofNode {
     const n = find(root, h.slot.id)!;
     if ('st' in h.piece) {
       expect(whyNotStatement(n, h.piece.st)).toBeNull();
-      putStatement(p, n, h.piece.st);
+      putStatement(p, n, h.piece.st, found);
     } else {
       expect(whyNotRule(n, h.piece.rule)).toBeNull();
       putRule(n, h.piece.rule);
@@ -78,8 +89,8 @@ describe.each(PROBLEMS.map((p) => [p.id, p] as const))('問題 %s', (_, p) => {
     for (const s of steps.slice(1)) {
       const c = parse(s.st);
       if (c.kind === 'cong') {
-        expect(whyNotTriangle(p.figure, c.a), s.st).toBeNull();
-        expect(whyNotTriangle(p.figure, c.b, c.a), s.st).toBeNull();
+        expect(whyNotShape(p.figure, 'tri', c.a), s.st).toBeNull();
+        expect(whyNotShape(p.figure, 'tri', c.b, c.a), s.st).toBeNull();
       } else expect(keys, s.st).toContain(statementKey(p.figure, s.st));
     }
     for (const s of steps) {
@@ -179,6 +190,39 @@ describe('誤りの指摘', () => {
   });
 });
 
+describe('図から読み取る', () => {
+  const by = (id: string) => FINDERS.find((f) => f.id === id)!;
+  const cross = byId('crossing');
+  it('正しくなぞれば、理由つきで見つかる', () => {
+    expect(read(cross, [], by('vertical'), ['COA', 'DOB'])).toMatchObject({ found: { st: '∠AOC=∠BOD', rule: 'vertical' } });
+    expect(read(byId('numbers'), [], by('sameLength'), ['BA', 'ED'])).toMatchObject({ found: { st: 'AB=DE', kids: [{ rule: 'given' }, { rule: 'given' }] } });
+  });
+  it('ちがうときは理由を返す', () => {
+    expect(read(cross, [], by('vertical'), ['AOC', 'AOD'])).toMatchObject({ error: expect.stringContaining('対頂角') });
+    expect(read(cross, [], by('commonSide'), ['AC'])).toMatchObject({ error: expect.stringContaining('両方に入っている辺') });
+    expect(read(byId('equilateral'), [], by('addAngle'), ['ACE', 'DCB'])).toMatchObject({ error: expect.stringContaining('まだ見つかっていません') });
+  });
+  it('残りの角は、大きさまで求まる', () => {
+    expect(read(byId('angle-sum'), [], by('angleSum'), ['ACB'])).toMatchObject({ found: { st: '∠ACB=60°' } });
+  });
+  it('証明しないとわからないことは、読み取りでは見つからない', () => {
+    for (const p of PROBLEMS) {
+      const known = readable(p);
+      for (const s of known) {
+        expect(holds(p.figure, s.st), s.st).toBe(true);
+        expect(stillValid(p, s)).toBe(true);
+      }
+      for (const s of readingSteps(p)) expect(known.map((k) => k.st)).toContain(s.st);
+      expect(readingSteps(p).length, p.id).toBeGreaterThan(0);
+    }
+    expect(unproven(cross)).toEqual(['∠OAC=∠OBD', '∠ACO=∠BDO']);
+    expect(unproven(byId('two-congruences'))).toContain('∠BAE=∠DAE');
+  });
+  it('問題文から、条件と結論を取り出せる', () => {
+    for (const p of PROBLEMS) expect(textParts(p).filter((t) => t.goal), p.id).toHaveLength(1);
+  });
+});
+
 describe('図をなぞる', () => {
   const f = byId('two-congruences').figure;
   const run = (s: string) => [...s].reduce((t, c) => extend(f, t, c), '');
@@ -189,9 +233,9 @@ describe('図をなぞる', () => {
     expect(run('ABCEA')).toBe('ABC');
   });
   it('三角形にならない3点や、線のない3点は使えない', () => {
-    expect(whyNotTriangle(f, 'ACE')).toContain('一直線');
-    expect(whyNotTriangle(byId('parallelogram').figure, 'ABD')).toContain('結ぶ線');
-    expect(whyNotTriangle(f, 'BAC', 'ABC')).toContain('同じ三角形');
+    expect(whyNotShape(f, 'tri', 'ACE')).toContain('一直線');
+    expect(whyNotShape(byId('parallelogram').figure, 'tri', 'ABD')).toContain('結ぶ線');
+    expect(whyNotShape(f, 'tri', 'BAC', 'ABC')).toContain('同じ三角形');
   });
 });
 
@@ -202,8 +246,9 @@ it('模範解答とちがう道すじでも正解になる', () => {
   const c = root.kids[0];
   putStatement(p, c, '△ABD≡△ACE');
   putRule(c, 'rha');
-  ['∠ADB=∠AEC=90°', 'AB=AC', '∠BAD=∠CAE'].forEach((s, i) => putStatement(p, c.kids[i], s));
-  putRule(c.kids[2], 'commonAngle');
+  const r = read(p, [], FINDERS.find((f) => f.rule === 'commonAngle')!, ['BAC']);
+  if ('error' in r) throw new Error(r.error);
+  ['∠ADB=∠AEC=90°', 'AB=AC', '∠BAD=∠CAE'].forEach((s, i) => putStatement(p, c.kids[i], s, [r.found]));
   expect(evaluate(p, root).proven).toBe(true);
 });
 

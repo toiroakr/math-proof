@@ -9,10 +9,8 @@ export const S = (st: string, r: RuleId, ...kids: Solution[]): Solution => ({ st
 export interface Problem {
   id: string;
   title: string;
-  /** {表示|ことがら} の部分がピースになる */
+  /** {表示|ことがら} の部分が条件になる。1つの表示から複数いえるときは ; で区切る */
   text: string;
-  /** 本文には出さないが、仮定として使ってよいことがら */
-  alsoGiven?: string[];
   figure: Figure;
   /** 仮定以外のことがらのピース。△≡△ は図をなぞって作るので入れない */
   pieces: string[];
@@ -44,17 +42,22 @@ const node = (kind: ProofNode['kind'], p: Partial<ProofNode> = {}): ProofNode =>
 
 const slotsOf = (id: RuleId) => rule(id).premises.map((k) => node(k));
 
-export type TextPart = { text: string; st?: string };
+/** 問題文の一部。sts があれば条件、goal なら証明したいこと */
+export type TextPart = { text: string; sts?: string[]; goal?: true };
 export function textParts(problem: Problem): TextPart[] {
-  return problem.text.split(/(\{[^}]+\})/).filter(Boolean).map((t) => {
-    if (t[0] !== '{') return { text: t };
-    const [text, st] = t.slice(1, -1).split('|');
-    return { text, st: st ?? text };
+  const goal = label(problem.solution.st);
+  return problem.text.split(/(\{[^}]+\})/).filter(Boolean).flatMap((t): TextPart[] => {
+    if (t[0] === '{') {
+      const [text, st = text] = t.slice(1, -1).split('|');
+      return [{ text, sts: st.split(';') }];
+    }
+    const i = t.indexOf(`${goal}を証明`);
+    return i < 0 ? [{ text: t }] : [{ text: t.slice(0, i) }, { text: goal, goal: true }, { text: t.slice(i + goal.length) }];
   });
 }
 
 export function givens(problem: Problem): string[] {
-  return [...textParts(problem).flatMap((p) => (p.st ? [p.st] : [])), ...(problem.alsoGiven ?? [])];
+  return textParts(problem).flatMap((p) => p.sts ?? []);
 }
 
 export function isGiven(problem: Problem, st: string): boolean {
@@ -111,12 +114,16 @@ export function whyNotRule(n: ProofNode, id: RuleId): string | null {
     ? null : `「${rule(id).name}」からは、「${label(n.st)}」の形のことがらはいえません。`;
 }
 
-/** 問題文にあることがらは、それ以上の根拠がいらない出発点になる */
-export function putStatement(problem: Problem, n: ProofNode, st: string): void {
+/** 問題文の条件はそのまま出発点になり、図から読み取ったこと（found）は理由ごと入る */
+export function putStatement(problem: Problem, n: ProofNode, st: string, found: Solution[] = []): void {
   n.st = st;
-  if (n.lockRule) return;
-  n.rule = isGiven(problem, st) ? 'given' : null;
-  n.kids = [];
+  const key = statementKey(problem.figure, st);
+  const card = isGiven(problem, st) ? S(st, 'given') : found.find((s) => statementKey(problem.figure, s.st) === key);
+  if (n.lockRule && n.rule !== card?.rule) return;
+  const fixed = (s: Solution, kind: SlotKind): ProofNode =>
+    node(kind, { st: s.st, rule: s.rule, lockSt: true, lockRule: true, kids: s.kids.map((k, i) => fixed(k, rule(s.rule).premises[i])) });
+  n.rule = card?.rule ?? null;
+  n.kids = card ? card.kids.map((k, i) => fixed(k, rule(card.rule).premises[i])) : [];
 }
 
 /** 根拠をかえても、形の合う前提は残す */

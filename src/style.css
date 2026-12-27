@@ -23,9 +23,9 @@ body {
   margin: 0; background: var(--bg); color: var(--ink); overflow-x: clip;
   font: 500 16px/1.65 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', 'BIZ UDPGothic', 'Noto Sans JP', sans-serif;
 }
-h1, h2, p, ul { margin: 0; padding: 0; }
+h1, h2, p, ul, figure { margin: 0; padding: 0; }
 ul { list-style: none; }
-button { font: inherit; color: inherit; cursor: pointer; }
+button { -webkit-tap-highlight-color: transparent; font: inherit; color: inherit; cursor: pointer; }
 :focus-visible { outline: 3px solid var(--why-edge); outline-offset: 2px; }
 
 /* 黒板の図 */
@@ -67,8 +67,12 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .play { max-width: 1400px; margin: auto; padding: 20px 16px 28px; display: grid; gap: 22px 32px; }
 .play h2, .tray h2 { font-size: 14px; color: var(--sub); }
 .text { font-size: 17px; line-height: 2; margin-bottom: 12px; }
-.phrase { background: none; border: 0; border-bottom: 3px solid var(--fact-edge); padding: 0 1px; line-height: 1.5; touch-action: manipulation; }
-.phrase:hover { background: var(--fact); }
+.phrase { background: none; border: 0; padding: 0 1px; line-height: 1.5; touch-action: manipulation; color: inherit; font: inherit; }
+button.phrase { border-bottom: 3px dotted var(--sub); }
+.phrase.cond, button.phrase.cond { border-bottom: 3px solid var(--fact-edge); }
+.phrase.goal, button.phrase.goal { border-bottom: 3px solid #dd7f98; }
+button.phrase:hover { background: var(--fact); }
+.phrase.glow { box-shadow: 0 0 0 3px var(--action); border-radius: 4px; }
 .question .blackboard { border-radius: 10px; height: clamp(200px, 32vh, 330px); padding: 6px; }
 .lead { color: var(--sub); font-size: 15px; margin-bottom: 10px; }
 .answer { border-top: 2px solid var(--rule); padding-top: 14px; }
@@ -98,9 +102,26 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .node.picked { box-shadow: 0 0 0 4px var(--action); z-index: 1; }
 .dragging { user-select: none; }
 .dragging .node:hover { box-shadow: 0 0 0 4px var(--action); }
-.zoom { display: flex; justify-content: flex-end; gap: 6px; margin-top: 6px; }
+.zoom i { flex: 1; }
+.zoom { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.zoom button:disabled { opacity: .4; }
 .zoom button { min-width: 44px; min-height: 44px; border: 2px solid var(--rule); border-radius: 10px; background: none; font-size: 14px; font-weight: 700; padding: 0 12px; }
 .errors { color: var(--bad); font-size: 15px; line-height: 1.5; margin-top: 6px; }
+
+/* 解く順番 */
+.steps { max-width: 1400px; margin: auto; padding: 10px 16px 0; display: flex; gap: 6px; }
+.steps button { flex: 1; min-height: 44px; border: 0; border-bottom: 4px solid var(--rule); background: none; color: var(--sub); font-size: 15px; line-height: 1.25; padding: 4px; }
+.steps [aria-current] { border-color: var(--action); color: var(--ink); font-weight: 900; }
+.steps .past { border-color: var(--done); }
+.steps button:disabled { cursor: default; opacity: .6; }
+.panel .talk { margin-bottom: 12px; }
+.panel .talk p { font-size: 17px; }
+.panel .pieces { display: block; max-height: none; padding: 0; }
+.go { display: block; width: 100%; max-width: 420px; min-height: 52px; margin: 0 0 14px; border: 0; border-radius: 10px; background: var(--action); color: var(--on-action); font-size: 17px; font-weight: 700; }
+.notes { border-top: 2px solid var(--rule); margin-top: 16px; padding-top: 10px; }
+.notes li { display: flex; flex-wrap: wrap; gap: 0 12px; padding: 4px 0; }
+.notes b { min-width: 9em; }
+.notes span { color: var(--sub); font-size: 15px; }
 
 /* 図の点をなぞる */
 .blackboard .tracing { touch-action: none; -webkit-tap-highlight-color: transparent; cursor: pointer; }
@@ -125,7 +146,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .talk { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-bottom: 4px; }
 .talk p { flex: 1 1 240px; font-weight: 700; line-height: 1.45; }
 .talk button { background: none; border: 2px solid var(--action); border-radius: 10px; min-height: 40px; padding: 0 12px; font-size: 14px; font-weight: 700; }
-.talk button:first-of-type { background: var(--action); color: var(--on-action); }
+.talk .hint { background: var(--action); color: var(--on-action); }
 .talk button:disabled { opacity: .4; cursor: default; }
 .pieces { display: grid; gap: 8px 28px; max-height: 34vh; overflow-y: auto; padding: 4px; }
 .pieces div > div { display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0 8px; }
@@ -138,24 +159,31 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .ghost { position: fixed; z-index: 10; pointer-events: none; transform: translate(-50%, -50%) rotate(-2deg); display: flex; align-items: center; box-shadow: 0 6px 14px #0005; }
 
 @media (max-width: 799px) {
+  /* 固定するのは、ツリーの画面の細いピース置き場だけにする */
   .bar { gap: 0 14px; }
   .bar nav { width: 100%; }
   .bar nav a { flex: 1; justify-content: center; padding: 0 4px; font-size: 14px; }
-  .for-st .reasons, .for-why .facts { display: none; }
-  /* 図・ツリー・ピースが同時に見えるように、図は上に固定し、入らないピースは隠す */
-  .question { display: contents; }
-  .text { margin: 0; }
-  .play { gap: 14px; }
-  .question .blackboard { position: sticky; top: 0; z-index: 4; height: 21vh; min-height: 140px; margin: 0 -16px; border-radius: 0; }
-  .question.trace .blackboard { height: 32vh; }
-  .graph { scroll-margin: 23vh 0 34vh; }
-  .trace ~ .work .graph { scroll-margin-top: 34vh; }
-  .view { height: 38vh; min-height: 250px; margin: 0 -8px; }
-  .trace ~ .work .view { height: 27vh; min-height: 180px; }
-  .lead { margin-bottom: 6px; font-size: 14px; line-height: 1.5; }
-  .piece.dim { display: none; }
-  .pieces { max-height: 25vh; }
-  .talk p { flex-basis: 100%; font-size: 15px; }
+  .play { padding-top: 8px; gap: 12px; }
+  .text { line-height: 1.85; margin-bottom: 6px; }
+  .question .blackboard { height: 25vh; min-height: 170px; margin: 0 -8px; }
+  .view { height: 40vh; min-height: 240px; margin: 0 -8px; }
+  .graph { scroll-margin-bottom: 128px; }
+  .lead { display: none; }
+  .panel .talk { flex-wrap: wrap; }
+  .panel .talk p { flex: 1 1 210px; font-size: 16px; line-height: 1.5; }
+  .tray { padding-top: 6px; padding-bottom: max(6px, env(safe-area-inset-bottom, 0px)); }
+  .talk { flex-wrap: nowrap; margin-bottom: 0; }
+  .talk p { flex: 1; font-size: 14px; line-height: 1.35; }
+  .talk button { flex: none; padding: 0 10px; }
+  .tray .pieces { display: block; overflow: visible; max-height: none; padding: 0; }
+  .tray h2, .tray .piece.dim, .for-st .reasons, .for-why .facts { display: none; }
+  .tray .facts, .tray .reasons { display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px; padding: 6px 16px; }
+  .tray .pieces div > div { flex: none; flex-wrap: nowrap; margin: 0; }
+  .steps button { font-size: 14px; padding: 4px 0; white-space: nowrap; }
+  .tray .pieces div > div:empty { display: none; }
+  .tray .pieces button { flex: none; white-space: nowrap; }
+  .tray .built { font-size: 18px; }
+  .tray .built span { flex: none; white-space: nowrap; padding: 4px 8px; letter-spacing: .04em; }
 }
 @media (min-width: 800px) {
   .pieces { grid-template-columns: 1.25fr 1fr; }
