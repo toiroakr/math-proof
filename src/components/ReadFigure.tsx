@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Problem } from '../core/proof';
-import { finderGroups, howToRead, isCalculation, nextReading, read, readingSteps, type Finder } from '../core/reading';
+import { finderGroups, isCalculation, nextReading, read, type Finder } from '../core/reading';
 import { reasonName, rule } from '../core/rules';
 import { label } from '../core/statement';
 import type { Notes } from '../notes';
@@ -19,10 +19,6 @@ export function ReadFigure({ problem, notes, onNotes, onNext }: Props) {
   /** 0: なし、1: 問いかけ、2: 見方を光らせる、3: タップする場所を光らせる */
   const [level, setLevel] = useState(0);
   const next = nextReading(problem, notes.found);
-  const left = readingSteps(problem).filter((s) => {
-    const how = howToRead(problem, s.st, s.rule);
-    return how && 'found' in read(problem, notes.found, how.finder, how.items);
-  }).length;
 
   const choose = (f: Finder | null) => {
     setFinder(f);
@@ -66,7 +62,7 @@ export function ReadFigure({ problem, notes, onNotes, onNext }: Props) {
       <section className="work panel">
         <h2 className="title">{next ? '図からいえることは？' : '図から読み取れました'}</h2>
         <div className="talk">
-          <p role="status">{picker.error || message || prompt}{!finder && left > 0 && <small>（いまいえること：あと{left}つ）</small>}</p>
+          <p role="status">{picker.error || message || prompt}</p>
           {next && <button type="button" className="hint" onClick={askHint}>ヒント</button>}
           {finder && <button type="button" onClick={() => choose(null)}>探し方をかえる</button>}
         </div>

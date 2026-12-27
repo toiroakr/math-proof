@@ -29,7 +29,7 @@ export function ReadConditions({ problem, notes, onNotes, onNext }: Props) {
 
   const add = (sts: string[]) => {
     onNotes({ ...notes, given: [...notes.given, ...sts] });
-    setMessage(left > 1 ? `見つけました！ ${sts.map(label).join('、')}` : '');
+    setMessage(left > 1 ? `見つけました！ ${sts.map(label).join('、')}　ほかの条件も探しましょう。` : '');
     setLevel(0);
   };
 
@@ -87,7 +87,6 @@ export function ReadConditions({ problem, notes, onNotes, onNext }: Props) {
         <div className="talk">
           <p role="status">
             {picker.error || message || (level && !marker ? clue : prompt)}
-            {left > 0 && <small>（あと{left}つ）</small>}
           </p>
           {left > 0 && <button type="button" className="hint" onClick={askHint}>{level === 1 ? 'もっとヒント' : 'ヒント'}</button>}
           {marker && <button type="button" onClick={() => choose(null)}>読み方をかえる</button>}
