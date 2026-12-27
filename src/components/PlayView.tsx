@@ -26,6 +26,13 @@ const samePiece = (a: Piece, b: Piece) => ('st' in a ? 'st' in b && a.st === b.s
 const whyNot = (n: ProofNode, p: Piece) => ('st' in p ? whyNotStatement(n, p.st) : whyNotRule(n, p.rule));
 const fits = (n: ProofNode | null, p: Piece) => !!n && whyNot(n, p) === null;
 
+/** 空きがなくなったのに完成していないとき、入れかえる場所を選んでおく */
+function slotToFix(problem: Problem, tree: ProofNode): Slot | null {
+  const [id] = evaluate(problem, tree).errors.keys();
+  const n = id === undefined ? null : find(tree, id);
+  return n && { id: n.id, part: n.lockSt ? 'why' : 'st' };
+}
+
 function nextStep(problem: Problem, stage: Stage) {
   if (stage < 3) return { href: `#${problem.id}-${stage + 1}`, text: `「${STAGES[stage].name}」でもう一度` };
   const p = PROBLEMS[PROBLEMS.indexOf(problem) + 1];
@@ -120,7 +127,7 @@ export function PlayView({ problem, stage }: { problem: Problem; stage: Stage })
     const inside = new Set<number>();
     walk(node, (n) => inside.add(n.id));
     placed.current = true;
-    show(tree, open.find((s) => inside.has(s.id)) ?? open[0] ?? null);
+    show(tree, open.find((s) => inside.has(s.id)) ?? open[0] ?? slotToFix(problem, tree));
   }
 
   function remove(): void {
@@ -167,7 +174,8 @@ export function PlayView({ problem, stage }: { problem: Problem; stage: Stage })
     >{nameOf(p)}</button>
   );
 
-  const prompt = sel?.part === 'why' ? 'なぜそれがいえるのか、根拠をえらびましょう。' : '空きに入ることがらをえらびましょう。';
+  const prompt = !openSlots(root).length ? '赤いところを見直して、別のピースに入れかえましょう。'
+    : sel?.part === 'why' ? 'なぜそれがいえるのか、根拠をえらびましょう。' : '空きに入ることがらをえらびましょう。';
 
   return (
     <>

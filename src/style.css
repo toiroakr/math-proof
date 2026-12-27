@@ -94,7 +94,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .node.why { background: var(--why); border-color: var(--why-edge); border-radius: 5px; font-size: 15px; text-wrap: balance; word-break: auto-phrase; }
 .node small { font-size: 13px; font-weight: 500; line-height: 1.1; }
 .node.empty { background: var(--bg); border-style: dashed; color: var(--sub); font-weight: 500; }
-.given { background: var(--given); border-color: var(--given-edge); }
+.node.given, .piece.given { background: var(--given); border-color: var(--given-edge); }
+.node.given.done { border-color: var(--done); }
 .node.goal.st { border-width: 4px; }
 .node.done { border-color: var(--done); }
 .node.bad { border-color: var(--bad); color: var(--bad); }
