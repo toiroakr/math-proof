@@ -3,7 +3,7 @@ import type { Problem } from '../core/proof';
 import { findersOf, howToRead, nextReading, read, readingSteps, type Finder } from '../core/reading';
 import { rule } from '../core/rules';
 import { label } from '../core/statement';
-import type { Notes } from '../progress';
+import type { Notes } from '../notes';
 import { classes } from './classes';
 import { NoteList } from './NoteList';
 import { Question } from './Question';

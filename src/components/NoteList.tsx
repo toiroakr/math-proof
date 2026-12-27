@@ -1,7 +1,7 @@
 import type { Problem } from '../core/proof';
 import { rule } from '../core/rules';
 import { label } from '../core/statement';
-import type { Notes } from '../progress';
+import type { Notes } from '../notes';
 
 export function NoteList({ problem, notes }: { problem: Problem; notes: Notes }) {
   if (!notes.given.length) return null;

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { textParts, type Problem, type TextPart } from '../core/proof';
 import { label } from '../core/statement';
-import type { Notes } from '../progress';
+import type { Notes } from '../notes';
 import { classes } from './classes';
 import { NoteList } from './NoteList';
 import { Question } from './Question';

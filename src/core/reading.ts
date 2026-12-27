@@ -119,13 +119,3 @@ export function unproven(p: Problem): string[] {
   const known = readable(p);
   return p.pieces.filter((st) => !known.some((s) => sameAs(p, st)(s.st)));
 }
-
-/** 保存してあった記録が、いまの教材でも正しいか */
-export function stillValid(p: Problem, s: Solution): boolean {
-  try {
-    if (s.rule === 'given') return givens(p).some(sameAs(p, s.st));
-    return s.kids.every((k) => stillValid(p, k)) && checkRule(p.figure, s.rule, s.st, s.kids.map((k) => k.st)) === null;
-  } catch {
-    return false;
-  }
-}

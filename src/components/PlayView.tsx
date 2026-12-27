@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { STAGES, type Problem, type Stage } from '../core/proof';
 import { nextReading } from '../core/reading';
-import { NO_NOTES, readNotes, saveNotes, useCleared, type Notes } from '../progress';
+import { NO_NOTES, type Notes } from '../notes';
+import { useCleared } from '../progress';
 import { BuildTree } from './BuildTree';
 import { ReadFigure } from './ReadFigure';
 import { ReadText } from './ReadText';
@@ -19,13 +20,12 @@ const reach = (problem: Problem, n: Notes): Phase => (!n.goal ? 1 : nextReading(
 
 export function PlayView({ problem, stage }: { problem: Problem; stage: Stage }) {
   const cleared = useCleared();
-  const [notes, setNotes] = useState(() => readNotes(problem));
+  const [notes, setNotes] = useState(NO_NOTES);
   const open = reach(problem, notes);
-  const [phase, setPhase] = useState<Phase>(open);
+  const [phase, setPhase] = useState<Phase>(1);
   // 前の画面にもどっても、組みかけのツリーは残しておく
-  const [built, setBuilt] = useState(phase === 3);
+  const [built, setBuilt] = useState(false);
 
-  const save = (n: Notes) => { setNotes(n); saveNotes(problem.id, n); };
   const go = (p: Phase) => {
     setPhase(p);
     if (p === 3) setBuilt(true);
@@ -33,7 +33,7 @@ export function PlayView({ problem, stage }: { problem: Problem; stage: Stage })
   };
 
   const restart = () => {
-    save(NO_NOTES);
+    setNotes(NO_NOTES);
     setBuilt(false);
     go(1);
   };
@@ -60,8 +60,8 @@ export function PlayView({ problem, stage }: { problem: Problem; stage: Stage })
         ))}
       </nav>
 
-      {phase === 1 && <ReadText problem={problem} notes={notes} onNotes={save} onNext={() => go(2)} />}
-      {phase === 2 && <ReadFigure problem={problem} notes={notes} onNotes={save} onNext={() => go(3)} />}
+      {phase === 1 && <ReadText problem={problem} notes={notes} onNotes={setNotes} onNext={() => go(2)} />}
+      {phase === 2 && <ReadFigure problem={problem} notes={notes} onNotes={setNotes} onNext={() => go(3)} />}
       {built && <div hidden={phase !== 3}><BuildTree problem={problem} stage={stage} notes={notes} /></div>}
       {notes.given.length > 0 && <Restart onRestart={restart} />}
     </>

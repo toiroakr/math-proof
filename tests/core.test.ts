@@ -8,7 +8,7 @@ import {
 } from '../src/core/proof';
 import { checkRule, rule, RULES, type RuleId } from '../src/core/rules';
 import { parse } from '../src/core/statement';
-import { nextReading, read, readable, readingSteps, stillValid, unproven, FINDERS } from '../src/core/reading';
+import { nextReading, read, readable, readingSteps, unproven, FINDERS } from '../src/core/reading';
 import { extend, triangles, whyNotShape } from '../src/core/trace';
 import { writeup } from '../src/core/writeup';
 import { PROBLEMS } from '../src/problems';
@@ -208,10 +208,7 @@ describe('図から読み取る', () => {
   it('証明しないとわからないことは、読み取りでは見つからない', () => {
     for (const p of PROBLEMS) {
       const known = readable(p);
-      for (const s of known) {
-        expect(holds(p.figure, s.st), s.st).toBe(true);
-        expect(stillValid(p, s)).toBe(true);
-      }
+      for (const s of known) expect(holds(p.figure, s.st), s.st).toBe(true);
       for (const s of readingSteps(p)) expect(known.map((k) => k.st)).toContain(s.st);
       expect(readingSteps(p).length, p.id).toBeGreaterThan(0);
     }
