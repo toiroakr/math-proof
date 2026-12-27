@@ -24,7 +24,7 @@ export type Stage = 1 | 2 | 3;
 export const STAGES: { id: Stage; name: string; lead: string }[] = [
   { id: 1, name: '穴うめ', lead: '根拠はそろっています。空いているところに、ことがらを入れましょう。' },
   { id: 2, name: '骨組みだけ', lead: '注目する三角形は決まっています。合同がいえる理由を組み立てましょう。' },
-  { id: 3, name: '白紙から', lead: '結論から逆向きに「それをいうには何が必要？」と考えて、ツリーを伸ばしましょう。' },
+  { id: 3, name: '白紙から', lead: '結論から逆向きに「それをいうには何が必要？」と考えて、ツリーを上へ伸ばしましょう。' },
 ];
 
 export interface ProofNode {

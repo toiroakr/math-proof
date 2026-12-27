@@ -11,7 +11,7 @@ import { PROBLEMS } from '../problems';
 import { markCleared, useCleared } from '../progress';
 import { classes } from './classes';
 import { FigureBoard } from './FigureBoard';
-import { TreeNode } from './TreeNode';
+import { ProofGraph } from './ProofGraph';
 import { useDrag } from './useDrag';
 
 type Piece = { st: string } | { rule: RuleId };
@@ -41,6 +41,10 @@ export function PlayView({ problem, stage }: { problem: Problem; stage: Stage })
   const lines = useMemo(() => writeup(problem, root), [problem, root]);
   const given = useMemo(() => givens(problem), [problem]);
   const selNode = sel && find(root, sel.id);
+  const errors = [...status.errors];
+  const removable = !!selNode && (sel.part === 'st'
+    ? !!selNode.st && !selNode.lockSt
+    : !!selNode.rule && !selNode.lockRule);
   const next = nextStep(problem, stage);
 
   // 問題文の数値は最初から図に書いておく
@@ -54,12 +58,12 @@ export function PlayView({ problem, stage }: { problem: Problem; stage: Stage })
 
   useEffect(() => { if (status.proven) markCleared(problem.id, stage); }, [status.proven, problem.id, stage]);
 
-  // ピースを置いたら、次の空きが見えるところまで動かす
+  // ピースを置いたら、グラフが見えるところまで動かす
   const placed = useRef(false);
   useEffect(() => {
     if (!placed.current) return;
     placed.current = false;
-    document.querySelector('.tree .picked')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    document.querySelector('.graph')?.scrollIntoView({ block: 'nearest' });
   }, [root]);
 
   function show(tree: ProofNode, slot: Slot | null): void {
@@ -131,7 +135,7 @@ export function PlayView({ problem, stage }: { problem: Problem; stage: Stage })
   }
 
   const { drag, grab, suppressClick } = useDrag<Piece>((p, el) => {
-    const slot = el?.closest('.node')?.querySelector<HTMLElement>('[data-slot]')?.dataset.slot;
+    const slot = el?.closest<HTMLElement>('[data-slot]')?.dataset.slot;
     if (slot) place(p, parseInt(slot, 10));
   });
 
@@ -183,14 +187,15 @@ export function PlayView({ problem, stage }: { problem: Problem; stage: Stage })
 
         <section className="work" aria-label="証明ツリー">
           <p className="lead">{STAGES[stage - 1].lead}</p>
-          <div className="tree-scroll">
-            <ul className="tree">
-              <TreeNode
-                node={root} sel={sel} status={status} onLook={setLooking} onRemove={remove}
-                onSelect={(slot) => { setSel(slot); setLooking(null); setMessage(''); }}
-              />
+          <ProofGraph
+            root={root} sel={sel} status={status} onLook={setLooking}
+            onSelect={(slot) => { setSel(slot); setLooking(null); setMessage(''); }}
+          />
+          {errors.length > 0 && (
+            <ul className="errors" role="status">
+              {errors.map(([id, msg]) => <li key={id}><b>{label(find(root, id)!.st!)}</b>：{msg}</li>)}
             </ul>
-          </div>
+          )}
           {status.proven && (
             <div className="clear" role="status">
               <strong>証明完成！</strong>
@@ -211,6 +216,7 @@ export function PlayView({ problem, stage }: { problem: Problem; stage: Stage })
           <div className="talk">
             <p role="status">{message || nudge?.hint.ask || prompt}</p>
             <button type="button" onClick={askHint}>{nudge?.hint.piece && !nudge.glow ? 'もっとヒント' : 'ヒント'}</button>
+            {removable && <button type="button" onClick={remove}>はずす</button>}
             <button type="button" disabled={!history.length} onClick={undo}>もどす</button>
             <button type="button" disabled={!history.length} onClick={reset}>最初から</button>
           </div>

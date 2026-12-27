@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { degrees, statementKey, type Figure } from '../src/core/figure';
 import { hint } from '../src/core/hint';
+import { layout } from '../src/core/layout';
 import {
   evaluate, find, givens, isGiven, putRule, putStatement, start, whyNotRule, whyNotStatement,
   type Problem, type ProofNode, type Solution, type Stage,
@@ -78,6 +79,19 @@ describe.each(PROBLEMS.map((p) => [p.id, p] as const))('問題 %s', (_, p) => {
     expect([...r.errors.values()]).toEqual([]);
     expect(r.proven).toBe(true);
     expect(writeup(p, root).map((l) => l.text).join('')).not.toContain('＿');
+  });
+
+  it('グラフのノードは重ならず、エッジは下向きにつながる', () => {
+    const { nodes, edges, w, h } = layout(solveByHints(p, 3));
+    for (const [i, a] of nodes.entries()) {
+      expect(a.x >= 0 && a.y >= 0 && a.x + a.w <= w && a.y + a.h <= h).toBe(true);
+      for (const b of nodes.slice(i + 1)) {
+        expect(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y, `${a.text} / ${b.text}`).toBe(true);
+      }
+    }
+    expect(edges).toHaveLength(nodes.length - 1);
+    const y = (key: string) => nodes.find((n) => n.key === key)!.y;
+    for (const e of edges) expect(y(e.from)).toBeLessThan(y(e.to));
   });
 
   it('正しい前提から、図と合わない結論は出ない', () => {

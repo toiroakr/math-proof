@@ -6,6 +6,7 @@
   --rule: light-dark(#c9d4ce, #3b4f47);
   --board: #1d4f40;
   --board-ink: #f6f7ef;
+  --edge: light-dark(#7f938a, #8ba097);
   --action: light-dark(#1d4f40, #ffe169);
   --on-action: light-dark(#ffffff, #1c2b26);
   --fact: light-dark(#fff3b8, #57501f);
@@ -71,47 +72,35 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .question .blackboard { border-radius: 10px; height: clamp(200px, 32vh, 330px); padding: 6px; }
 .lead { color: var(--sub); font-size: 15px; margin-bottom: 10px; }
 .answer { border-top: 2px solid var(--rule); padding-top: 14px; }
+.answer b { flex: none; }
 .answer h2 { margin-bottom: 6px; }
 .answer p { display: flex; gap: 12px; justify-content: space-between; max-width: 34em; line-height: 1.85; }
 
-/* ツリー（狭い画面では字下げ、広い画面では枝分かれ） */
-.work { container-type: inline-size; }
-.tree-scroll { overflow-x: auto; padding: 12px 8px; }
-.tree ul { margin-left: 14px; padding-left: 16px; border-left: 2px solid var(--rule); }
-.tree ul > li { position: relative; padding-top: 10px; }
-.tree ul > li::before { content: ''; position: absolute; left: -16px; top: 32px; width: 16px; border-top: 2px solid var(--rule); }
-.node { display: inline-flex; flex-direction: column; min-width: 128px; max-width: 100%; position: relative; }
-.node button { border: 2px solid; padding: 7px 12px; min-height: 44px; line-height: 1.35; text-align: center; }
-.node .st { background: var(--fact); border-color: var(--fact-edge); border-radius: 10px; font-weight: 700; font-size: 17px; }
-.node .st:not(:only-child) { border-radius: 10px 10px 0 0; }
-.node .st small { display: block; font-size: 13px; font-weight: 500; color: var(--sub); }
-.node .why { background: var(--why); border-color: var(--why-edge); border-top: 0; border-radius: 0 0 10px 10px; font-size: 14px; }
-.node .empty { background: transparent; border-style: dashed; color: var(--sub); font-weight: 500; }
-.node .st.empty { font-size: 15px; }
-.node .picked { box-shadow: 0 0 0 3px var(--action); z-index: 1; }
-.node.done .st { border-color: var(--done); }
-.node.done::after { content: '✓'; position: absolute; top: -9px; right: -7px; width: 21px; height: 21px; border-radius: 50%; background: var(--done); color: var(--bg); font-size: 13px; font-weight: 900; line-height: 21px; text-align: center; }
-.node.bad .st { border-color: var(--bad); }
-.node .remove { margin-top: 6px; border: 0; background: none; color: var(--bad); font-size: 14px; text-decoration: underline; }
-.error { color: var(--bad); font-size: 14px; line-height: 1.5; max-width: 22em; margin-top: 4px; }
-.dragging { user-select: none; cursor: grabbing; }
-.dragging .node:hover { outline: 3px solid var(--action); outline-offset: 3px; border-radius: 10px; }
-
-@container (min-width: 600px) {
-  .tree { display: flex; width: max-content; min-width: 100%; justify-content: center; }
-  .tree li { display: flex; flex-direction: column; align-items: center; }
-  .tree ul { display: flex; margin: 20px 0 0; padding: 0; border: 0; position: relative; }
-  .tree ul::before { content: ''; position: absolute; left: 50%; top: -20px; height: 20px; border-left: 2px solid var(--rule); }
-  .tree ul > li { padding: 20px 5px 0; flex: 1 0 auto; }
-  .tree ul > li::before { left: 0; right: 0; top: 0; width: auto; }
-  .tree ul > li:first-child::before { left: 50%; }
-  .tree ul > li:last-child::before { right: 50%; }
-  .tree ul > li::after { content: ''; position: absolute; left: 50%; top: 0; height: 20px; border-left: 2px solid var(--rule); }
-  .node { min-width: 88px; max-width: 210px; }
-  .node button { padding: 7px 8px; }
-  .node .st { font-size: 16px; }
-  .error { max-width: 210px; }
-}
+/* 証明のグラフ：ことがら（丸い黄色）と根拠（角ばった青）を矢印でつなぐ */
+.graph { position: relative; }
+.view { height: clamp(320px, 56vh, 620px); overflow: auto; border: 2px solid var(--rule); border-radius: 10px; display: flex; cursor: grab; }
+.view:active { cursor: grabbing; }
+.sheet { margin: auto; flex: none; }
+.stage { position: relative; transform-origin: 0 0; }
+.stage svg { position: absolute; inset: 0; overflow: visible; }
+.stage .edge { fill: none; stroke: var(--edge); stroke-width: 2.5; }
+.stage .edge.ok { stroke: var(--done); }
+.stage marker .wait { fill: var(--edge); }
+.stage marker .ok { fill: var(--done); }
+.node { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 6px; border: 2.5px solid; line-height: 1.25; touch-action: manipulation; }
+.node.st { background: var(--fact); border-color: var(--fact-edge); border-radius: 27px; font-weight: 700; font-size: 16px; white-space: nowrap; }
+.node.why { background: var(--why); border-color: var(--why-edge); border-radius: 5px; font-size: 15px; text-wrap: balance; word-break: auto-phrase; }
+.node small { font-size: 13px; font-weight: 500; line-height: 1.1; }
+.node.empty { background: var(--bg); border-style: dashed; color: var(--sub); font-weight: 500; }
+.node.goal.st { border-width: 4px; }
+.node.done { border-color: var(--done); }
+.node.bad { border-color: var(--bad); color: var(--bad); }
+.node.picked { box-shadow: 0 0 0 4px var(--action); z-index: 1; }
+.dragging { user-select: none; }
+.dragging .node:hover { box-shadow: 0 0 0 4px var(--action); }
+.zoom { display: flex; justify-content: flex-end; gap: 6px; margin-top: 6px; }
+.zoom button { min-width: 44px; min-height: 44px; border: 2px solid var(--rule); border-radius: 10px; background: none; font-size: 14px; font-weight: 700; padding: 0 12px; }
+.errors { color: var(--bad); font-size: 15px; line-height: 1.5; margin-top: 6px; }
 
 .clear { margin-top: 16px; background: var(--board); color: var(--board-ink); border-radius: 10px; padding: 16px 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; }
 .clear strong { font-size: 24px; font-weight: 900; color: #ffe169; }
@@ -144,7 +133,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .text { margin: 0; }
   .play { gap: 14px; }
   .question .blackboard { position: sticky; top: 0; z-index: 4; height: 21vh; min-height: 140px; margin: 0 -16px; border-radius: 0; }
-  .node button { scroll-margin: 200px 0 300px; }
+  .graph { scroll-margin: 23vh 0 34vh; }
+  .view { height: 38vh; min-height: 250px; margin: 0 -8px; }
+  .lead { margin-bottom: 6px; font-size: 14px; line-height: 1.5; }
   .piece.dim { display: none; }
   .pieces { max-height: 25vh; }
   .talk p { flex-basis: 100%; font-size: 15px; }
