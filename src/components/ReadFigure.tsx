@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Problem } from '../core/proof';
 import { findersOf, howToRead, nextReading, read, readingSteps, type Finder } from '../core/reading';
-import { rule } from '../core/rules';
+import { reasonName, rule } from '../core/rules';
 import { label } from '../core/statement';
 import type { Notes } from '../notes';
 import { classes } from './classes';
@@ -38,7 +38,7 @@ export function ReadFigure({ problem, notes, onNotes, onNext }: Props) {
       const r = read(problem, notes.found, finder!, items);
       if ('error' in r) { setMessage(r.error); return; }
       onNotes({ ...notes, found: [...notes.found, r.found] });
-      setMessage(`見つけました！ ${label(r.found.st)}（${rule(r.found.rule).name}）`);
+      setMessage(`見つけました！ ${label(r.found.st)}（${reasonName(r.found.rule, r.found.st)}）`);
       setFinder(null);
       setLevel(0);
     },

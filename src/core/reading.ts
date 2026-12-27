@@ -19,8 +19,8 @@ const F = (r: RuleId, shape: Finder['shape'], count: 1 | 2, ask: string, name = 
   ({ id, rule: r, name, shape, count, ask });
 
 export const FINDERS: Finder[] = [
-  F('sameValue', 'seg', 2, '数値が同じ辺を、2つなぞりましょう。', '長さが同じ', 'sameLength'),
-  F('sameValue', 'ang', 2, '数値が同じ角を、2つなぞりましょう。', '角度が同じ', 'sameDegree'),
+  F('sameValue', 'seg', 2, '長さの数値が同じ辺を、2つなぞりましょう。', '辺の長さが同じ', 'sameLength'),
+  F('sameValue', 'ang', 2, '大きさの数値が同じ角を、2つなぞりましょう。', '角の大きさが同じ', 'sameDegree'),
   F('angleSum', 'ang', 1, '残り2つの角がわかっている三角形で、まだわからない角をなぞりましょう。'),
   F('commonSide', 'seg', 1, '2つの三角形の両方に入っている辺を、なぞりましょう。'),
   F('commonAngle', 'ang', 1, '2つの三角形の両方に入っている角を、なぞりましょう。'),

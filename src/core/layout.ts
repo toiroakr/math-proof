@@ -1,5 +1,5 @@
 import type { ProofNode } from './proof';
-import { rule } from './rules';
+import { reasonName } from './rules';
 import { label, SLOT_LABEL } from './statement';
 
 export interface Box { x: number; y: number; w: number; h: number }
@@ -30,7 +30,7 @@ export const factText = (n: ProofNode) => {
 };
 /** 問題文の条件は出発点なので、上に根拠のノードを作らない */
 const hasRuleNode = (n: ProofNode) => n.rule !== 'given' && !!(n.st || n.rule);
-const ruleText = (n: ProofNode) => (n.rule ? rule(n.rule).name : 'なぜ？');
+const ruleText = (n: ProofNode) => (n.rule ? reasonName(n.rule, n.st) : 'なぜ？');
 
 const factW = (n: ProofNode) => Math.max(92, textWidth(factText(n), 16) + 26);
 const ruleW = (n: ProofNode) => (hasRuleNode(n) ? Math.min(156, Math.max(84, textWidth(ruleText(n), 15) + 22)) : 0);

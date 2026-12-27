@@ -303,6 +303,12 @@ export const RULES = {
 export type RuleId = keyof typeof RULES;
 export const rule = (id: RuleId): Rule => RULES[id];
 
+/** 画面に出す根拠の名前。数値の比較は、辺か角かで言い分ける */
+export function reasonName(id: RuleId, st: string | null): string {
+  if (id !== 'sameValue' || !st) return rule(id).name;
+  return parse(st).kind === 'seg' ? '辺の長さが同じ' : '角の大きさが同じ';
+}
+
 export function checkRule(fig: Figure, id: RuleId, conclusion: string, premises: (string | null)[]): RuleError | null {
   const s = parse(conclusion);
   if (!rule(id).concludes.includes(s.kind)) return err(`「${rule(id).name}」からは、このことがらはいえません。`);
