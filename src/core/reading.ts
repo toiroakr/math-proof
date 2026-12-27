@@ -38,15 +38,23 @@ export const FINDERS: Finder[] = [
 /** 比べて「等しい」をいう前に、大きさそのものを求める根拠 */
 export const isCalculation = (id: RuleId) => id === 'angleSum';
 
-/** 探し方を、大きさを求めるものと、等しいものを見つけるものに分ける */
-export const finderGroups = (p: Problem) => [
-  { title: 'わからない大きさを求める', finders: findersOf(p).filter((f) => isCalculation(f.rule)) },
-  { title: '等しい辺や角を見つける', finders: findersOf(p).filter((f) => !isCalculation(f.rule)) },
-].filter((g) => g.finders.length);
+const FROM_WORDS: RuleId[] = ['sameValue', 'midpoint', 'bisector', 'equiSide', 'equiAngle'];
+
+/** 探し方を、大きさを求めるものと、等しいものを見つけるもの（図の形から・条件から）に分ける */
+export const finderGroups = (p: Problem) => {
+  const equal = findersOf(p).filter((f) => !isCalculation(f.rule));
+  return [
+    { title: '図の形から、等しい辺や角を見つける', finders: equal.filter((f) => !FROM_WORDS.includes(f.rule)) },
+    { title: '条件の数値や言葉から、等しい辺や角を見つける', finders: equal.filter((f) => FROM_WORDS.includes(f.rule)) },
+    { title: 'わからない大きさを求める', finders: findersOf(p).filter((f) => isCalculation(f.rule)) },
+  ];
+};
 
 export const isReadingRule = (id: RuleId) => FINDERS.some((f) => f.rule === id);
-export const findersOf = (p: Problem) => FINDERS.filter((f) => p.rules.includes(f.rule)
-  && (f.rule !== 'sameValue' || givens(p).some((g) => parse(g).kind === (f.shape === 'seg' ? 'len' : 'deg'))));
+/** 正三角形などの特別な図でだけ使う探し方 */
+const SPECIAL: RuleId[] = ['equiSide', 'equiAngle', 'addAngle'];
+/** 選択肢から使うものがわからないよう、特別なもの以外はどの問題でも同じ一覧にする */
+export const findersOf = (p: Problem) => FINDERS.filter((f) => !SPECIAL.includes(f.rule) || p.rules.includes(f.rule));
 
 const sameAs = (p: Problem, a: string) => (b: string) => statementKey(p.figure, a) === statementKey(p.figure, b);
 
@@ -70,6 +78,7 @@ function toStatement(p: Problem, f: Finder, [a, b = a]: string[]): string {
 /** 条件と、これまでに見つけたことから、それがいえるかを確かめる */
 export function read(p: Problem, found: Solution[], f: Finder, items: string[]): { found: Solution } | { error: string } {
   const st = toStatement(p, f, items);
+  if (sameAs(p, st)(p.solution.st)) return { error: 'それは、これから証明することです。ここではまだ使えません。' };
   if (found.some((s) => sameAs(p, st)(s.st))) return { error: 'それは、もう見つけています。' };
   if (f.count === 1 && f.rule !== 'angleSum' && trianglesWith(p.figure, f.shape, items[0]) < 2) {
     return { error: `これは、2つの三角形の両方に入っている${f.shape === 'seg' ? '辺' : '角'}ではありません。` };
@@ -89,7 +98,7 @@ export function read(p: Problem, found: Solution[], f: Finder, items: string[]):
     errors.add(e.msg);
   }
   if (f.rule === 'angleSum') return { error: 'この角をふくむ三角形で、残り2つの角がまだわかっていません。' };
-  if (!errors.size) return { error: `「${f.name}」をいうための条件が、まだ見つかっていません。` };
+  if (!errors.size) return { error: `「${f.name}」は、いまわかっている条件からはいえません。` };
   return { error: errors.size === 1 ? [...errors][0] : `これは「${f.name}」にはなっていません。` };
 }
 

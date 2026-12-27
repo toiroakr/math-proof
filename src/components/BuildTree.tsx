@@ -18,6 +18,9 @@ import { TraceInput } from './TraceInput';
 import { useDrag } from './useDrag';
 import { useTrace } from './useTrace';
 
+/** 選択肢から答えがわからないよう、合同条件はどの問題でも全部出す */
+const CONDITIONS: RuleId[] = ['sss', 'sas', 'asa', 'rhs', 'rha'];
+
 type Piece = { st: string } | { rule: RuleId };
 
 const partOf = (p: Piece): Slot['part'] => ('st' in p ? 'st' : 'why');
@@ -53,7 +56,7 @@ export function BuildTree({ problem, stage, notes }: { problem: Problem; stage: 
   const given = useMemo(() => givens(problem), [problem]);
   const unknown = useMemo(() => unproven(problem), [problem]);
   const found = notes.found.map((f) => f.st);
-  const reasons = problem.rules.filter((id) => !isReadingRule(id));
+  const reasons = [...CONDITIONS, ...problem.rules.filter((id) => !isReadingRule(id) && !CONDITIONS.includes(id))];
   const selNode = sel && find(root, sel.id);
   const errors = [...status.errors];
   const removable = !!selNode && (sel.part === 'st'
@@ -224,7 +227,7 @@ export function BuildTree({ problem, stage, notes }: { problem: Problem; stage: 
           {status.proven && (
             <div className="clear" role="status">
               <strong>証明完成！</strong>
-              <span>条件から結論まで、すべてつながりました。</span>
+              <span>条件から証明したいことまで、すべてつながりました。</span>
               <a className="primary" href={next.href}>{next.text}</a>
             </div>
           )}

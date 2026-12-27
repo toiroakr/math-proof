@@ -97,7 +97,7 @@ export function ProofGraph({ root, printed, sel, status, onSelect, onLook, child
                 onClick={() => onSelect({ id: node.id, part })}
                 onPointerEnter={() => onLook(node.st)} onPointerLeave={() => onLook(null)}
               >
-                {part === 'st' && node.kind === 'goal' && <small>結論</small>}
+                {part === 'st' && node.kind === 'goal' && <small>証明したいこと</small>}
                 {part === 'st' && node.rule === 'given' && <small>{node.st && printed.includes(node.st) ? '図の印より' : '条件'}</small>}
                 <span>{text}</span>
               </button>

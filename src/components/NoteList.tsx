@@ -30,7 +30,7 @@ export function NoteList({ problem, notes, goal }: { problem: Problem; notes: No
       ))}
       {goal && (
         <section className={classes('aim', !notes.goal && 'empty')}>
-          <h2>証明したいこと（結論）</h2>
+          <h2>証明したいこと</h2>
           <b>{notes.goal ? label(problem.solution.st) : '？'}</b>
         </section>
       )}

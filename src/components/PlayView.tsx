@@ -12,7 +12,7 @@ import { Restart } from './Restart';
 type Phase = 1 | 2 | 3 | 4;
 const PHASES: { id: Phase; name: string }[] = [
   { id: 1, name: '条件' },
-  { id: 2, name: '結論' },
+  { id: 2, name: '証明したいこと' },
   { id: 3, name: '図を読む' },
   { id: 4, name: 'ツリー' },
 ];

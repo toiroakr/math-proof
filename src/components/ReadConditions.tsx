@@ -70,8 +70,8 @@ export function ReadConditions({ problem, notes, onNotes, onNext }: Props) {
 
   const prompt = marker ? marker.ask
     : left ? (onFigure.length
-      ? '問題文の枠をタップするか、下から図の印の読み方をえらんで、条件をすべて集めましょう。'
-      : '問題文の枠のうち、条件が書いてあるものを、すべてタップしましょう。')
+      ? '問題文か図から、条件をすべて集めましょう。問題文は、書いてあるところをタップします。'
+      : '問題文の、条件が書いてあるところをタップしましょう。')
     : `${notes.given.length}つの条件は、証明の中で理由なしに使えます。`;
   const clue = textLeft.length ? '「＝」や「∥」のほかに、「中点」「二等分線」「垂線」「正三角形」のような言葉も条件になります。'
     : level === 1 ? '図の中に、まだ読んでいない白い印や数値があります。' : `図に「${mark?.marker.name}」があります。`;
@@ -80,7 +80,7 @@ export function ReadConditions({ problem, notes, onNotes, onNext }: Props) {
     <main className="play">
       <Question
         problem={problem} marks={notes.given} pick={picker.board}
-        phrase={pickText(pick, (t) => classes(has(t) && 'cond', level === 2 && !!t.sts && t.text === textLeft[0]?.text && 'glow'), left > 0)}
+        phrase={pickText(pick, (t) => classes(has(t) && 'cond', level === 2 && !!t.sts && t.text === textLeft[0]?.text && 'glow'))}
       />
       <section className="work panel">
         <h2 className="title">{left ? 'わかっている条件は？' : '条件がすべてそろいました'}</h2>
@@ -92,7 +92,13 @@ export function ReadConditions({ problem, notes, onNotes, onNext }: Props) {
           {left > 0 && <button type="button" className="hint" onClick={askHint}>{level === 1 ? 'もっとヒント' : 'ヒント'}</button>}
           {marker && <button type="button" onClick={() => choose(null)}>読み方をかえる</button>}
         </div>
-        {!left && <button type="button" className="go" onClick={onNext}>次へ：結論を見つける</button>}
+        {!notes.given.length && !onFigure.length && (
+          <p className="example">
+            <b>例</b>
+            <span>△PQRで、<mark>PQ=PR<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11V4.5a1.5 1.5 0 0 1 3 0V10l5.6 1.2a2 2 0 0 1 1.6 2.3L18.3 19a3 3 0 0 1-3 2.5h-3.6a3 3 0 0 1-2.4-1.2L5.5 15.2a1.5 1.5 0 0 1 2.3-1.9L9 14.5z" /></svg></mark>のとき…</span>
+          </p>
+        )}
+        {!left && <button type="button" className="go" onClick={onNext}>次へ：証明したいことを見つける</button>}
         {onFigure.length > 0 && left > 0 && (
           <div className="pieces">
             {marker ? <PickInput picker={picker} /> : (

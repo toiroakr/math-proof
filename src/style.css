@@ -68,13 +68,13 @@ button { -webkit-tap-highlight-color: transparent; font: inherit; color: inherit
 .play h2, .tray h2 { font-size: 14px; color: var(--sub); }
 .text { font-size: 17px; line-height: 2; margin-bottom: 12px; }
 .phrase { background: none; border: 0; padding: 0 1px; line-height: 1.5; touch-action: manipulation; color: inherit; font: inherit; }
-.phrase.pick {
-  cursor: pointer; -webkit-tap-highlight-color: transparent; margin: 3px 2px; padding: 3px 7px; border: 1.5px solid #9db5ab; border-radius: 8px;
-  background: light-dark(#f1f6f3, #22332d); display: inline-block;
-}
+.phrase.pick { cursor: pointer; -webkit-tap-highlight-color: transparent; padding-block: 5px; }
 .phrase.cond { border-bottom: 3px solid var(--fact-edge); }
 .phrase.goal { border-bottom: 3px solid #dd7f98; }
-.phrase.pick.cond { border-color: var(--fact-edge); background: var(--fact); }
+.example { display: flex; align-items: center; gap: 10px; margin-top: 10px; color: var(--sub); font-size: 15px; }
+.example b { border: 1.5px solid; border-radius: 6px; padding: 0 8px; font-size: 13px; }
+.example mark { position: relative; background: none; color: var(--ink); border-bottom: 3px solid var(--fact-edge); padding-bottom: 1px; }
+.example svg { position: absolute; left: 55%; top: 60%; width: 24px; fill: var(--bg); stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; }
 .phrase.glow { box-shadow: 0 0 0 3px var(--action); border-radius: 4px; }
 .question .blackboard { border-radius: 10px; height: clamp(200px, 32vh, 330px); padding: 6px; }
 .lead { color: var(--sub); font-size: 15px; margin-bottom: 10px; }
@@ -202,7 +202,7 @@ button { -webkit-tap-highlight-color: transparent; font: inherit; color: inherit
   .tray h2, .tray .piece.dim, .for-st .reasons, .for-why .facts { display: none; }
   .tray .facts, .tray .reasons { display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px; padding: 6px 16px; }
   .tray .pieces div > div { flex: none; flex-wrap: nowrap; margin: 0; }
-  .steps button { font-size: 14px; padding: 4px 0; white-space: nowrap; }
+  .steps button { flex: 1 1 auto; font-size: 14px; padding: 4px 0; white-space: nowrap; }
   .tray .pieces div > div:empty { display: none; }
   .tray .pieces button { flex: none; white-space: nowrap; }
   .tray .built { font-size: 18px; }

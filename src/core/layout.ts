@@ -32,7 +32,7 @@ export const factText = (n: ProofNode) => {
 const hasRuleNode = (n: ProofNode) => n.rule !== 'given' && !!(n.st || n.rule);
 const ruleText = (n: ProofNode) => (n.rule ? reasonName(n.rule, n.st) : n.st && parse(n.st).kind === 'cong' ? '合同条件は？' : 'なぜ？');
 
-const factW = (n: ProofNode) => Math.max(92, textWidth(factText(n), 16) + 26);
+const factW = (n: ProofNode) => Math.max(n.kind === 'goal' ? 124 : 92, textWidth(factText(n), 16) + 26);
 const ruleW = (n: ProofNode) => (hasRuleNode(n) ? Math.min(156, Math.max(84, textWidth(ruleText(n), 15) + 22)) : 0);
 const kidsW = (n: ProofNode) => n.kids.reduce((w, k) => w + treeW(k), 0) + GAP_X * Math.max(0, n.kids.length - 1);
 const treeW = (n: ProofNode): number => Math.max(factW(n), ruleW(n), kidsW(n));

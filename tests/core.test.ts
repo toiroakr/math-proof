@@ -221,7 +221,7 @@ describe('図から読み取る', () => {
   it('ちがうときは理由を返す', () => {
     expect(read(cross, [], by('vertical'), ['AOC', 'AOD'])).toMatchObject({ error: expect.stringContaining('対頂角') });
     expect(read(cross, [], by('commonSide'), ['AC'])).toMatchObject({ error: expect.stringContaining('両方に入っている辺') });
-    expect(read(byId('equilateral'), [], by('addAngle'), ['ACE', 'DCB'])).toMatchObject({ error: expect.stringContaining('まだ見つかっていません') });
+    expect(read(byId('equilateral'), [], by('addAngle'), ['ACE', 'DCB'])).toMatchObject({ error: expect.stringContaining('いまわかっている条件からはいえません') });
   });
   it('残りの角は、大きさまで求まる', () => {
     expect(read(byId('angle-sum'), [], by('angleSum'), ['ACB'])).toMatchObject({ found: { st: '∠ACB=60°' } });
@@ -236,10 +236,23 @@ describe('図から読み取る', () => {
     expect(unproven(cross)).toEqual(['∠OAC=∠OBD', '∠ACO=∠BDO']);
     expect(unproven(byId('two-congruences'))).toContain('∠BAE=∠DAE');
   });
+  it('探し方の一覧は、特別な図のほかはどの問題でも同じ', () => {
+    const list = (p: Problem) => finderGroups(p).flatMap((g) => g.finders.map((f) => f.id));
+    const common = list(cross);
+    expect(common).toHaveLength(11);
+    for (const p of PROBLEMS) {
+      const l = list(p);
+      if (p.id !== 'equilateral') expect(l, p.id).toEqual(common);
+      for (const s of readingSteps(p)) expect(howToRead(p, s.st, s.rule), s.st).not.toBeNull();
+    }
+  });
+  it('証明したいことそのものは、図から読み取ったことにできない', () => {
+    expect(read(byId('iso-base'), [], by('isoBase'), ['ABC', 'ACB'])).toMatchObject({ error: expect.stringContaining('これから証明する') });
+  });
   it('残りの角は、角を比べるより先に求める', () => {
     const p = byId('angle-sum');
     expect(readingSteps(p)[0].st).toBe('∠ACB=60°');
-    expect(finderGroups(p).map((g) => g.finders.map((f) => f.rule))).toEqual([['angleSum'], ['sameValue', 'sameValue']]);
+expect(readingSteps(p).slice(1).every((x) => x.rule === 'sameValue')).toBe(true);
   });
   it('答えの辺や角は、すべて図のタップで選べる', () => {
     for (const p of PROBLEMS) {
