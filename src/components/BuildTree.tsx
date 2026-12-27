@@ -39,7 +39,7 @@ function nextStep(problem: Problem, stage: Stage) {
   return p ? { href: `#${p.id}-1`, text: `次の問題「${p.title}」` } : { href: '#', text: '問題をえらぶ' };
 }
 
-/** ③ 集めた手札を使って、結論からツリーを組む */
+/** ④ 集めた手札を使って、結論からツリーを組む */
 export function BuildTree({ problem, stage, notes }: { problem: Problem; stage: Stage; notes: Notes }) {
   const [root, setRoot] = useState(() => start(problem, stage));
   const [sel, setSel] = useState<Slot | null>(() => openSlots(root)[0] ?? null);

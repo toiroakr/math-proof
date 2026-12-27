@@ -12,7 +12,7 @@ import { useTrace } from './useTrace';
 
 interface Props { problem: Problem; notes: Notes; onNotes: (n: Notes) => void; onNext: () => void }
 
-/** ② 合同を考える前に、図からいえることを理由つきで集める */
+/** ③ 合同を考える前に、図からいえることを理由つきで集める */
 export function ReadFigure({ problem, notes, onNotes, onNext }: Props) {
   const [finder, setFinder] = useState<Finder | null>(null);
   const [message, setMessage] = useState('');
@@ -62,12 +62,13 @@ export function ReadFigure({ problem, notes, onNotes, onNext }: Props) {
     <main className="play">
       <Question problem={problem} marks={[...notes.given, ...notes.found.map((s) => s.st)]} trace={tracer.trace} />
       <section className="work panel">
-        {!next && <button type="button" className="go" onClick={onNext}>ツリーを組む</button>}
+        <h2 className="title">{next ? '図からいえることは？' : '図から読み取れました'}</h2>
         <div className="talk">
           <p role="status">{tracer.error || message || prompt}</p>
           {next && <button type="button" className="hint" onClick={askHint}>ヒント</button>}
           {finder && <button type="button" onClick={() => choose(null)}>探し方をかえる</button>}
         </div>
+        {!next && <button type="button" className="go" onClick={onNext}>次へ：ツリーを組む</button>}
         <div className="pieces">
           {finder ? <TraceInput tracer={tracer} figure={problem.figure} /> : (
             <div>
@@ -83,7 +84,7 @@ export function ReadFigure({ problem, notes, onNotes, onNext }: Props) {
             </div>
           )}
         </div>
-        <NoteList problem={problem} notes={notes} />
+        <NoteList problem={problem} notes={notes} goal />
       </section>
     </main>
   );
