@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { givens, STAGES, type Problem, type Stage } from '../core/proof';
+import { givens, PLAY_STAGE, type Problem } from '../core/proof';
 import { nextReading } from '../core/reading';
 import { NO_NOTES, type Notes } from '../notes';
 import { useCleared } from '../progress';
@@ -24,12 +24,12 @@ const reach = (problem: Problem, n: Notes): Phase => {
   return nextReading(problem, n.found) ? 3 : 4;
 };
 
-export function PlayView({ problem, stage }: { problem: Problem; stage: Stage }) {
-  const cleared = useCleared();
+export function PlayView({ problem }: { problem: Problem }) {
+  const cleared = useCleared()[problem.id]?.includes(PLAY_STAGE);
   const [notes, setNotes] = useState(NO_NOTES);
   const open = reach(problem, notes);
   const [phase, setPhase] = useState<Phase>(1);
-  // 前の画面にもどっても、組みかけのツリーは残しておく
+  // 前の画面にもどっても、組み立て途中の証明は残しておく
   const [built, setBuilt] = useState(false);
 
   const go = (p: Phase) => {
@@ -48,14 +48,7 @@ export function PlayView({ problem, stage }: { problem: Problem; stage: Stage })
     <>
       <header className="bar">
         <a href="#" className="back">問題一覧</a>
-        <h1>{problem.title}</h1>
-        <nav aria-label="むずかしさ">
-          {STAGES.map((s) => (
-            <a key={s.id} href={`#${problem.id}-${s.id}`} aria-current={s.id === stage ? 'step' : undefined}>
-              {s.name}{cleared[problem.id]?.includes(s.id) && <span aria-label="クリア済み"> ✓</span>}
-            </a>
-          ))}
-        </nav>
+        <h1>{problem.title}{cleared && <span aria-label="クリア済み"> ✓</span>}</h1>
       </header>
       <nav className="steps" aria-label="解く順番">
         {PHASES.map((p) => (
@@ -69,7 +62,7 @@ export function PlayView({ problem, stage }: { problem: Problem; stage: Stage })
       {phase === 1 && <ReadConditions problem={problem} notes={notes} onNotes={setNotes} onNext={() => go(2)} />}
       {phase === 2 && <ReadGoal problem={problem} notes={notes} onNotes={setNotes} onNext={() => go(3)} />}
       {phase === 3 && <ReadFigure problem={problem} notes={notes} onNotes={setNotes} onNext={() => go(4)} />}
-      {built && <div hidden={phase !== 4}><BuildTree problem={problem} stage={stage} notes={notes} /></div>}
+      {built && <div hidden={phase !== 4}><BuildTree problem={problem} notes={notes} /></div>}
       {notes.given.length > 0 && <Restart onRestart={restart} />}
     </>
   );

@@ -1,4 +1,4 @@
-import { STAGES } from '../core/proof';
+import { PLAY_STAGE } from '../core/proof';
 import { label } from '../core/statement';
 import { CHAPTERS } from '../problems';
 import { useCleared } from '../progress';
@@ -18,22 +18,14 @@ export function HomeView() {
             <h2>{c.title}</h2>
             <ul className="problems">
               {c.problems.map((p) => {
-                const isDone = (id: number) => cleared[p.id]?.some((s) => s === id);
-                const next = STAGES.find((s) => !isDone(s.id))?.id ?? 3;
+                const done = cleared[p.id]?.includes(PLAY_STAGE);
                 return (
                   <li key={p.id}>
-                    <a className="card" href={`#${p.id}-${next}`}>
+                    <a className="card" href={`#${p.id}`}>
                       <FigureBoard figure={p.figure} printed={p.figureGivens} />
-                      <strong>{p.title}</strong>
+                      <strong>{p.title}{done && <span className="done"> ✓ クリア</span>}</strong>
                       <span className="prove">{label(p.solution.st)} を証明</span>
                     </a>
-                    <nav aria-label={`${p.title}のステップ`}>
-                      {STAGES.map((s) => (
-                        <a key={s.id} href={`#${p.id}-${s.id}`} className={isDone(s.id) ? 'done' : undefined}>
-                          {s.name}{isDone(s.id) && <span aria-label="クリア済み"> ✓</span>}
-                        </a>
-                      ))}
-                    </nav>
                   </li>
                 );
               })}

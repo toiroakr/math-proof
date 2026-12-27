@@ -20,12 +20,9 @@ export interface Problem {
   solution: Solution;
 }
 
+/** 1: 穴うめ、2: 骨組みだけ、3: 白紙から。画面では、いまは PLAY_STAGE だけを使う */
 export type Stage = 1 | 2 | 3;
-export const STAGES: { id: Stage; name: string; lead: string }[] = [
-  { id: 1, name: '穴うめ', lead: '空いているところに条件を入れ、そろった3つから、どの合同条件が使えるかをえらびましょう。' },
-  { id: 2, name: '骨組みだけ', lead: '注目する三角形は決まっています。使う合同条件をえらび、必要なことをそろえましょう。' },
-  { id: 3, name: '白紙から', lead: '証明したいことから逆向きに「それをいうには何が必要？」と考えて、証明を組み立てましょう。' },
-];
+export const PLAY_STAGE: Stage = 3;
 
 export interface ProofNode {
   id: number;

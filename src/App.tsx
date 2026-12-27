@@ -1,7 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { HomeView } from './components/HomeView';
 import { PlayView } from './components/PlayView';
-import type { Stage } from './core/proof';
 import { PROBLEMS } from './problems';
 
 const subscribe = (f: () => void) => {
@@ -10,11 +9,11 @@ const subscribe = (f: () => void) => {
 };
 
 export function App() {
-  // URL は #問題ID-ステップ（例: #crossing-2）
+  // URL は #問題ID（例: #crossing）。以前の #crossing-2 の形でも開ける
   const hash = useSyncExternalStore(subscribe, () => location.hash);
   useEffect(() => { scrollTo(0, 0); }, [hash]);
 
-  const m = hash.match(/^#(.+)-([123])$/);
-  const problem = m && PROBLEMS.find((p) => p.id === m[1]);
-  return problem ? <PlayView key={hash} problem={problem} stage={+m[2] as Stage} /> : <HomeView />;
+  const id = hash.slice(1).replace(/-[123]$/, '');
+  const problem = PROBLEMS.find((p) => p.id === id);
+  return problem ? <PlayView key={id} problem={problem} /> : <HomeView />;
 }

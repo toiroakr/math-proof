@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { hint, type Hint } from '../core/hint';
 import {
-  clearRule, clearStatement, evaluate, find, givens, openSlots, putRule, putStatement, STAGES, start, whyNotCondition,
-  walk, whyNotRule, whyNotStatement, type Problem, type ProofNode, type Slot, type Stage,
+  clearRule, clearStatement, evaluate, find, givens, openSlots, putRule, putStatement, PLAY_STAGE, start, whyNotCondition,
+  walk, whyNotRule, whyNotStatement, type Problem, type ProofNode, type Slot,
 } from '../core/proof';
 import { isReadingRule, unproven } from '../core/reading';
 import { rule, type RuleId } from '../core/rules';
@@ -36,15 +36,14 @@ function slotToFix(problem: Problem, tree: ProofNode): Slot | null {
   return n && { id: n.id, part: n.lockSt ? 'why' : 'st' };
 }
 
-function nextStep(problem: Problem, stage: Stage) {
-  if (stage < 3) return { href: `#${problem.id}-${stage + 1}`, text: `「${STAGES[stage].name}」でもう一度` };
+function nextStep(problem: Problem) {
   const p = PROBLEMS[PROBLEMS.indexOf(problem) + 1];
-  return p ? { href: `#${p.id}-1`, text: `次の問題「${p.title}」` } : { href: '#', text: '問題をえらぶ' };
+  return p ? { href: `#${p.id}`, text: `次の問題「${p.title}」` } : { href: '#', text: '問題をえらぶ' };
 }
 
 /** ④ 集めた手札を使って、結論からツリーを組む */
-export function BuildTree({ problem, stage, notes }: { problem: Problem; stage: Stage; notes: Notes }) {
-  const [root, setRoot] = useState(() => start(problem, stage));
+export function BuildTree({ problem, notes }: { problem: Problem; notes: Notes }) {
+  const [root, setRoot] = useState(() => start(problem, PLAY_STAGE));
   const [sel, setSel] = useState<Slot | null>(() => openSlots(root)[0] ?? null);
   const [history, setHistory] = useState<ProofNode[]>([]);
   const [message, setMessage] = useState('');
@@ -62,7 +61,7 @@ export function BuildTree({ problem, stage, notes }: { problem: Problem; stage: 
   const removable = !!selNode && (sel.part === 'st'
     ? !!selNode.st && !selNode.lockSt
     : !!selNode.rule && !selNode.lockRule && !isReadingRule(selNode.rule));
-  const next = nextStep(problem, stage);
+  const next = nextStep(problem);
 
   const marks = [...given, ...found];
   const used = new Set<string>();
@@ -72,7 +71,7 @@ export function BuildTree({ problem, stage, notes }: { problem: Problem; stage: 
     if (n.kind !== 'goal' && !status.errors.has(n.id)) marks.push(n.st);
   });
 
-  useEffect(() => { if (status.proven) markCleared(problem.id, stage); }, [status.proven, problem.id, stage]);
+  useEffect(() => { if (status.proven) markCleared(problem.id, PLAY_STAGE); }, [status.proven, problem.id]);
 
   // ピースを置いたら、グラフが見えるところまで動かす
   const placed = useRef(false);
@@ -110,7 +109,7 @@ export function BuildTree({ problem, stage, notes }: { problem: Problem; stage: 
   }
 
   function reset(): void {
-    const tree = start(problem, stage);
+    const tree = start(problem, PLAY_STAGE);
     setHistory([...history, root]);
     show(tree, openSlots(tree)[0]);
   }
@@ -211,7 +210,7 @@ export function BuildTree({ problem, stage, notes }: { problem: Problem; stage: 
         />
 
         <section className="work" aria-label="証明の組み立て">
-          <p className="lead">{STAGES[stage - 1].lead}</p>
+          <p className="lead">証明したいことから逆向きに「それをいうには何が必要？」と考えて、証明を組み立てましょう。</p>
           <ProofGraph
             root={root} printed={problem.figureGivens ?? []} sel={sel} status={status} onLook={setLooking}
             onSelect={(slot) => { setSel(slot); setLooking(null); setMessage(''); tracer.clear(); }}
