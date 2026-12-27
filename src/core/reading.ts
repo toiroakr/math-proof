@@ -10,7 +10,7 @@ export interface Finder {
   rule: RuleId;
   name: string;
   shape: Exclude<Shape, 'tri'>;
-  /** なぞる数。「共通な辺」や「残りの角」は1つ */
+  /** 選ぶ数。「共通な辺」や「残りの角」は1つ */
   count: 1 | 2;
   ask: string;
 }
@@ -19,20 +19,20 @@ const F = (r: RuleId, shape: Finder['shape'], count: 1 | 2, ask: string, name = 
   ({ id, rule: r, name, shape, count, ask });
 
 export const FINDERS: Finder[] = [
-  F('sameValue', 'seg', 2, '長さの数値が同じ辺を、2つなぞりましょう。', '辺の長さが同じ', 'sameLength'),
-  F('sameValue', 'ang', 2, '大きさの数値が同じ角を、2つなぞりましょう。', '角の大きさが同じ', 'sameDegree'),
-  F('angleSum', 'ang', 1, '残り2つの角がわかっている三角形で、まだわからない角をなぞりましょう。', '内角の和から求める角'),
-  F('commonSide', 'seg', 1, '2つの三角形の両方に入っている辺を、なぞりましょう。'),
-  F('commonAngle', 'ang', 1, '2つの三角形の両方に入っている角を、なぞりましょう。'),
-  F('vertical', 'ang', 2, '2直線が交わったところで、向かい合う角を2つなぞりましょう。'),
-  F('alternate', 'ang', 2, '平行な2直線にななめの線が交わってできる、互いちがいの角を2つなぞりましょう。'),
-  F('correspondingAngle', 'ang', 2, '平行な2直線にななめの線が交わってできる、同じ位置の角を2つなぞりましょう。'),
-  F('midpoint', 'seg', 2, '中点で分けられた2つの辺を、なぞりましょう。', '中点で分けた辺'),
-  F('bisector', 'ang', 2, '二等分線で分けられた2つの角を、なぞりましょう。', '二等分線で分けた角'),
-  F('isoBase', 'ang', 2, '二等辺三角形の、等しい角を2つなぞりましょう。'),
-  F('equiSide', 'seg', 2, '同じ正三角形の辺を、2つなぞりましょう。'),
-  F('equiAngle', 'ang', 2, '2つの正三角形から、角を1つずつなぞりましょう。'),
-  F('addAngle', 'ang', 2, 'すでに等しいとわかった角に、同じ角をたしてできる角を、2つなぞりましょう。'),
+  F('sameValue', 'seg', 2, '長さの数値が同じ辺を、2つタップしましょう。', '辺の長さが同じ', 'sameLength'),
+  F('sameValue', 'ang', 2, '大きさの数値が同じ角を、2つタップしましょう。', '角の大きさが同じ', 'sameDegree'),
+  F('angleSum', 'ang', 1, '残り2つの角がわかっている三角形で、まだわからない角をタップしましょう。', '内角の和から求める角'),
+  F('commonSide', 'seg', 1, '2つの三角形の両方に入っている辺を、タップしましょう。'),
+  F('commonAngle', 'ang', 1, '2つの三角形の両方に入っている角を、タップしましょう。'),
+  F('vertical', 'ang', 2, '2直線が交わったところで、向かい合う角を2つタップしましょう。'),
+  F('alternate', 'ang', 2, '平行な2直線にななめの線が交わってできる、互いちがいの角を2つタップしましょう。'),
+  F('correspondingAngle', 'ang', 2, '平行な2直線にななめの線が交わってできる、同じ位置の角を2つタップしましょう。'),
+  F('midpoint', 'seg', 2, '中点で分けられた2つの辺を、タップしましょう。', '中点で分けた辺'),
+  F('bisector', 'ang', 2, '二等分線で分けられた2つの角を、タップしましょう。', '二等分線で分けた角'),
+  F('isoBase', 'ang', 2, '二等辺三角形の、等しい角を2つタップしましょう。'),
+  F('equiSide', 'seg', 2, '同じ正三角形の辺を、2つタップしましょう。'),
+  F('equiAngle', 'ang', 2, '2つの正三角形から、角を1つずつタップしましょう。'),
+  F('addAngle', 'ang', 2, 'すでに等しいとわかった角に、同じ角をたしてできる角を、2つタップしましょう。'),
 ];
 
 /** 比べて「等しい」をいう前に、大きさそのものを求める根拠 */
@@ -60,7 +60,7 @@ export function readingSteps(p: Problem): Solution[] {
   return [...steps.filter((s) => isCalculation(s.rule)), ...steps.filter((s) => !isCalculation(s.rule))];
 }
 
-/** なぞったものから、ことがらを作る。教材と同じことがらなら、その書き方にそろえる */
+/** 選んだものから、ことがらを作る。教材と同じことがらなら、その書き方にそろえる */
 function toStatement(p: Problem, f: Finder, [a, b = a]: string[]): string {
   const st = f.rule === 'angleSum' ? `∠${a}=${Math.round(degrees(p.figure, a))}°`
     : f.shape === 'seg' ? `${a}=${b}` : `∠${a}=∠${b}`;
@@ -93,7 +93,7 @@ export function read(p: Problem, found: Solution[], f: Finder, items: string[]):
   return { error: errors.size === 1 ? [...errors][0] : `これは「${f.name}」にはなっていません。` };
 }
 
-/** そのことがらを見つけるときの、読み取り方となぞるもの */
+/** そのことがらを見つけるときの、読み取り方と選ぶもの */
 export function howToRead(p: Problem, st: string, r: RuleId): { finder: Finder; items: string[] } | null {
   const s = parse(st);
   if (s.kind !== 'seg' && s.kind !== 'ang' && s.kind !== 'deg') return null;

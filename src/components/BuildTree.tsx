@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { hint, type Hint } from '../core/hint';
 import {
-  clearRule, clearStatement, evaluate, find, givens, openSlots, putRule, putStatement, STAGES, start,
+  clearRule, clearStatement, evaluate, find, givens, openSlots, putRule, putStatement, STAGES, start, whyNotCondition,
   walk, whyNotRule, whyNotStatement, type Problem, type ProofNode, type Slot, type Stage,
 } from '../core/proof';
 import { isReadingRule, unproven } from '../core/reading';
@@ -121,7 +121,8 @@ export function BuildTree({ problem, stage, notes }: { problem: Problem; stage: 
       setMessage(sel?.part === part && selNode ? whyNot(selNode, p)! : 'いま、このピースが入る空きはありません。');
       return;
     }
-    const no = whyNot(find(root, id)!, p);
+    const at = find(root, id)!;
+    const no = whyNot(at, p) ?? ('rule' in p ? whyNotCondition(problem, at, p.rule) : null);
     if (no) { setMessage(no); return; }
 
     const { tree, node } = edit(id, (n) => ('st' in p ? putStatement(problem, n, p.st, notes.found) : putRule(n, p.rule)));
@@ -161,7 +162,7 @@ export function BuildTree({ problem, stage, notes }: { problem: Problem; stage: 
   const tracing = sel?.part === 'st' && selNode?.kind === 'cong' && !selNode.lockSt && !status.proven;
   const tracer = useTrace(
     problem.figure,
-    tracing ? { shape: 'tri', count: 2 } : null,
+    tracing,
     target?.kind === 'cong' ? [target.a, target.b] : null,
     ([a, b]) => place({ st: `△${a}≡△${b}` }),
   );
@@ -193,6 +194,8 @@ export function BuildTree({ problem, stage, notes }: { problem: Problem; stage: 
     : tracing ? (tracer.draft.length === 1
       ? '合同になりそうな三角形を、図でなぞりましょう。'
       : `△${tracer.draft[0]}と重なる順に、もう1つをなぞりましょう。`)
+    : sel?.part === 'why' && selNode?.lockKids ? 'そろった3つを見て、どの合同条件が使えるかえらびましょう。'
+    : sel?.part === 'why' && selNode?.st && parse(selNode.st).kind === 'cong' ? 'どの合同条件を使って、合同をいいますか？'
     : sel?.part === 'why' ? 'なぜそれがいえるのか、根拠をえらびましょう。'
     : '空きに入ることがらをえらびましょう。';
 

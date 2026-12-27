@@ -3,13 +3,14 @@ import { degrees, statementKey, type Figure } from '../src/core/figure';
 import { hint } from '../src/core/hint';
 import { layout } from '../src/core/layout';
 import {
-  evaluate, find, givens, isGiven, putRule, putStatement, start, textParts, walk, whyNotRule, whyNotStatement,
+  evaluate, find, givens, isGiven, putRule, putStatement, start, textParts, walk, whyNotCondition, whyNotRule, whyNotStatement,
   type Problem, type ProofNode, type Solution, type Stage,
 } from '../src/core/proof';
 import { checkRule, rule, RULES, type RuleId } from '../src/core/rules';
 import { parse } from '../src/core/statement';
 import { markerOf, MARKERS, readMark } from '../src/core/marks';
-import { finderGroups, nextReading, read, readable, readingSteps, unproven, FINDERS } from '../src/core/reading';
+import { finderGroups, howToRead, nextReading, read, readable, readingSteps, unproven, FINDERS } from '../src/core/reading';
+import { pickAt, pickKey, spotOf, targets } from '../src/core/pick';
 import { extend, triangles, whyNotShape } from '../src/core/trace';
 import { writeup } from '../src/core/writeup';
 import { PROBLEMS } from '../src/problems';
@@ -71,6 +72,7 @@ function solveByHints(p: Problem, stage: Stage): ProofNode {
       putStatement(p, n, h.piece.st, found);
     } else {
       expect(whyNotRule(n, h.piece.rule)).toBeNull();
+      expect(whyNotCondition(p, n, h.piece.rule)).toBeNull();
       putRule(n, h.piece.rule);
     }
   }
@@ -180,6 +182,24 @@ describe('誤りの指摘', () => {
       walk(start(p, 1), (n) => { if (n.rule === 'given') expect(n.st).toBeNull(); });
     }
   });
+  it('どの段階でも、合同条件は自分でえらぶ', () => {
+    for (const p of PROBLEMS) for (const stage of [1, 2, 3] as Stage[]) {
+      walk(start(p, stage), (n) => { if (n.st && parse(n.st).kind === 'cong') expect(n.rule, `${p.id} ${stage}`).toBeNull(); });
+    }
+  });
+  it('穴うめでは、そろった3つに合う合同条件だけがえらべる', () => {
+    const p = byId('parallelogram');
+    const cong = start(p, 1).kids[0];
+    cong.kids.forEach((k) => expect(k.st).not.toBeNull());
+    expect(whyNotCondition(p, cong, 'sas')).toContain('辺が1組、角が2組');
+    expect(whyNotCondition(p, cong, 'asa')).toBeNull();
+    const sq = byId('figure-right');
+    const c = start(sq, 1).kids[0];
+    expect(whyNotCondition(sq, c, 'rhs')).toContain('先に');
+    [c.kids[0].st, c.kids[2].st] = ['∠ABC=∠ADC=90°', 'AB=AD'];
+    expect(whyNotCondition(sq, c, 'sas')).toContain('間');
+    expect(whyNotCondition(sq, c, 'rhs')).toBeNull();
+  });
   it('結論そのものを根拠にする循環は認めない', () => {
     const p = byId('crossing');
     const root = start(p, 3);
@@ -220,6 +240,28 @@ describe('図から読み取る', () => {
     const p = byId('angle-sum');
     expect(readingSteps(p)[0].st).toBe('∠ACB=60°');
     expect(finderGroups(p).map((g) => g.finders.map((f) => f.rule))).toEqual([['angleSum'], ['sameValue', 'sameValue']]);
+  });
+  it('答えの辺や角は、すべて図のタップで選べる', () => {
+    for (const p of PROBLEMS) {
+      const f = p.figure;
+      for (const shape of ['seg', 'ang'] as const) {
+        for (const t of targets(f, shape)) expect(pickAt(f, shape, t.spot, 1)[0], `${p.id} ${t.item}`).toBe(t.item);
+      }
+      const goals = [
+        ...(p.figureGivens ?? []).map(markerOf).flatMap((m) => m.items.map((i) => [m.marker.shape, i] as const)),
+        ...readingSteps(p).flatMap((s) => { const h = howToRead(p, s.st, s.rule)!; return h.items.map((i) => [h.finder.shape, i] as const); }),
+      ];
+      for (const [shape, item] of goals) {
+        const at = spotOf(f, shape, item)!;
+        expect(at, `${p.id} ${item}`).toBeDefined();
+        expect(pickAt(f, shape, at, 1).map((s) => pickKey(f, shape, s))).toContain(pickKey(f, shape, item));
+      }
+    }
+  });
+  it('重なっている辺や角は、小さい順に選べる', () => {
+    expect(pickAt(byId('two-congruences').figure, 'seg', [120, 50], 1)).toEqual(['AE', 'AC']);
+    expect(pickAt(byId('kite').figure, 'ang', [105, 25], 1)).toEqual(['BAC', 'BAD']);
+    expect(pickAt(byId('kite').figure, 'seg', [-60, 0], 1)).toEqual([]);
   });
   it('図の印は、意味と場所の両方が合ったときだけ条件になる', () => {
     for (const p of PROBLEMS) {

@@ -22,8 +22,8 @@ export interface Problem {
 
 export type Stage = 1 | 2 | 3;
 export const STAGES: { id: Stage; name: string; lead: string }[] = [
-  { id: 1, name: '穴うめ', lead: '根拠はそろっています。空いているところに、ことがらを入れましょう。' },
-  { id: 2, name: '骨組みだけ', lead: '注目する三角形は決まっています。合同がいえる理由を組み立てましょう。' },
+  { id: 1, name: '穴うめ', lead: '空いているところに条件を入れ、そろった3つから、どの合同条件が使えるかをえらびましょう。' },
+  { id: 2, name: '骨組みだけ', lead: '注目する三角形は決まっています。使う合同条件をえらび、必要なことをそろえましょう。' },
   { id: 3, name: '白紙から', lead: '結論から逆向きに「それをいうには何が必要？」と考えて、ツリーを上へ伸ばしましょう。' },
 ];
 
@@ -35,12 +35,14 @@ export interface ProofNode {
   /** 最初から埋まっていて動かせない部分 */
   lockSt: boolean;
   lockRule: boolean;
+  /** 前提が先に決まっていて、そこから使える根拠をえらぶ部分 */
+  lockKids: boolean;
   kids: ProofNode[];
 }
 
 let nextId = 1;
 const node = (kind: ProofNode['kind'], p: Partial<ProofNode> = {}): ProofNode =>
-  ({ id: nextId++, kind, st: null, rule: null, lockSt: false, lockRule: false, kids: [], ...p });
+  ({ id: nextId++, kind, st: null, rule: null, lockSt: false, lockRule: false, lockKids: false, kids: [], ...p });
 
 const slotsOf = (id: RuleId) => rule(id).premises.map((k) => node(k));
 
@@ -68,23 +70,25 @@ export function isGiven(problem: Problem, st: string): boolean {
 }
 
 export function start(problem: Problem, stage: Stage): ProofNode {
-  // 合同条件の前提と、仮定のことがらを空ける
+  // どの段階でも、使う合同条件は自分でえらぶ
+  const congruent = (s: Solution) => rule(s.rule).concludes[0] === 'cong';
+  // 条件と、合同条件の名前を空ける
   const locked = (s: Solution, kind: ProofNode['kind'], blank = false): ProofNode => node(kind, {
     st: blank ? null : s.st,
     lockSt: !blank,
-    rule: s.rule,
-    lockRule: true,
-    kids: s.kids.map((k, i) => locked(k, rule(s.rule).premises[i], k.rule === 'given' || rule(s.rule).concludes[0] === 'cong')),
+    rule: congruent(s) ? null : s.rule,
+    lockRule: !congruent(s),
+    lockKids: congruent(s),
+    kids: s.kids.map((k, i) => locked(k, rule(s.rule).premises[i], k.rule === 'given')),
   });
   const skeleton = (s: Solution, kind: ProofNode['kind']): ProofNode => {
-    const isCong = rule(s.rule).concludes[0] === 'cong';
-    const withRule = !isCong || kind === 'goal';
+    const isCong = congruent(s);
     return node(kind, {
       st: s.st,
       lockSt: true,
-      rule: withRule ? s.rule : null,
-      lockRule: withRule,
-      kids: isCong ? (withRule ? slotsOf(s.rule) : []) : s.kids.map((k, i) => skeleton(k, rule(s.rule).premises[i])),
+      rule: isCong ? null : s.rule,
+      lockRule: !isCong,
+      kids: isCong ? [] : s.kids.map((k, i) => skeleton(k, rule(s.rule).premises[i])),
     });
   };
   if (stage === 1) return locked(problem.solution, 'goal');
@@ -116,6 +120,29 @@ export function whyNotRule(n: ProofNode, id: RuleId): string | null {
     ? null : `「${rule(id).name}」からは、「${label(n.st)}」の形のことがらはいえません。`;
 }
 
+/** 先に決まっている前提を、根拠の空きの順に並べる。種類や数が合わなければ null */
+function arrange(n: ProofNode, id: RuleId): ProofNode[] | null {
+  const rest = [...n.kids];
+  const out = rule(id).premises.flatMap((kind) => {
+    const i = rest.findIndex((k) => k.st && fits(k.st, kind));
+    return i < 0 ? [] : rest.splice(i, 1);
+  });
+  return rest.length || out.length < rule(id).premises.length ? null : out;
+}
+
+/** そろっている前提からは、その合同条件がいえない理由。いえるときは null */
+export function whyNotCondition(problem: Problem, n: ProofNode, id: RuleId): string | null {
+  if (!n.lockKids) return null;
+  if (n.kids.some((k) => !k.st)) return '先に、上の空いているところを入れましょう。';
+  const kids = arrange(n, id);
+  if (!kids) {
+    const segs = n.kids.filter((k) => parse(k.st!).kind === 'seg').length;
+    const have = [segs && `辺が${segs}組`, n.kids.length - segs && `角が${n.kids.length - segs}組`].filter(Boolean).join('、');
+    return `そろっているのは、等しい${have}です。「${rule(id).name}」とは合いません。`;
+  }
+  return checkRule(problem.figure, id, n.st!, kids.map((k) => k.st))?.msg ?? null;
+}
+
 /** 問題文の条件はそのまま出発点になり、図から読み取ったこと（found）は理由ごと入る */
 export function putStatement(problem: Problem, n: ProofNode, st: string, found: Solution[] = []): void {
   n.st = st;
@@ -130,6 +157,11 @@ export function putStatement(problem: Problem, n: ProofNode, st: string, found: 
 
 /** 根拠をかえても、形の合う前提は残す */
 export function putRule(n: ProofNode, id: RuleId): void {
+  if (n.lockKids) {
+    n.rule = id;
+    n.kids = arrange(n, id) ?? n.kids;
+    return;
+  }
   const old = n.kids.filter((k) => k.st);
   n.rule = id;
   n.kids = slotsOf(id).map((slot) => {
@@ -145,7 +177,7 @@ export function clearStatement(n: ProofNode): void {
 
 export function clearRule(n: ProofNode): void {
   n.rule = null;
-  n.kids = [];
+  if (!n.lockKids) n.kids = [];
 }
 
 export interface Status { proven: boolean; errors: Map<number, string>; done: Set<number> }
@@ -184,9 +216,14 @@ export interface Slot { id: number; part: 'st' | 'why' }
 
 export function openSlots(root: ProofNode): Slot[] {
   const out: Slot[] = [];
-  walk(root, (n) => {
+  const visit = (n: ProofNode): void => {
+    const why = !!n.st && !n.rule;
     if (!n.st) out.push({ id: n.id, part: 'st' });
-    else if (!n.rule) out.push({ id: n.id, part: 'why' });
-  });
+    if (why && !n.lockKids) out.push({ id: n.id, part: 'why' });
+    n.kids.forEach(visit);
+    // 前提から根拠をえらぶところは、前提を埋めたあとに回す
+    if (why && n.lockKids) out.push({ id: n.id, part: 'why' });
+  };
+  visit(root);
   return out;
 }

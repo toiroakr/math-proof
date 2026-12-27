@@ -7,8 +7,8 @@ import { classes } from './classes';
 import { NoteList } from './NoteList';
 import { pickText } from './pickText';
 import { Question } from './Question';
-import { TraceInput } from './TraceInput';
-import { useTrace } from './useTrace';
+import { PickInput } from './PickInput';
+import { usePick } from './usePick';
 
 interface Props { problem: Problem; notes: Notes; onNotes: (n: Notes) => void; onNext: () => void }
 
@@ -16,7 +16,7 @@ interface Props { problem: Problem; notes: Notes; onNotes: (n: Notes) => void; o
 export function ReadConditions({ problem, notes, onNotes, onNext }: Props) {
   const [message, setMessage] = useState('');
   const [marker, setMarker] = useState<Marker | null>(null);
-  /** 1: 言葉で手がかり、2: 場所を光らせる、3: なぞる点を光らせる */
+  /** 1: 言葉で手がかり、2: 場所を光らせる、3: タップする場所を光らせる */
   const [level, setLevel] = useState(0);
 
   const onFigure = problem.figureGivens ?? [];
@@ -33,20 +33,21 @@ export function ReadConditions({ problem, notes, onNotes, onNext }: Props) {
     setLevel(0);
   };
 
-  const tracer = useTrace(
+  const picker = usePick(
     problem.figure, marker, level === 3 && mark?.marker === marker ? mark.items : null,
+    () => setMessage(''),
     (items) => {
       const st = readMark(problem, marker!, items);
       if (!st) setMessage(marker!.no);
       else if (notes.given.includes(st)) setMessage('それは、もう見つけています。');
-      else { add([st]); setMarker(null); }
+      else { add([st]); setMarker(null); picker.clear(); }
     },
   );
 
   const choose = (m: Marker | null) => {
     setMarker(m);
     setMessage('');
-    tracer.clear();
+    picker.clear();
     setLevel(level === 2 && m && m === mark?.marker ? 3 : 0);
   };
 
@@ -63,7 +64,7 @@ export function ReadConditions({ problem, notes, onNotes, onNext }: Props) {
   const askHint = () => {
     setMessage('');
     if (marker && mark) {
-      if (marker === mark.marker) { if (!tracer.trace?.next) tracer.clear(); setLevel(3); } else { setMarker(null); tracer.clear(); setLevel(2); }
+      if (marker === mark.marker) { if (level < 3 && !picker.onTrack(mark.items)) picker.clear(); setLevel(3); } else { setMarker(null); picker.clear(); setLevel(2); }
     } else setLevel(Math.min(2, level + 1));
   };
 
@@ -78,14 +79,14 @@ export function ReadConditions({ problem, notes, onNotes, onNext }: Props) {
   return (
     <main className="play">
       <Question
-        problem={problem} marks={notes.given} trace={tracer.trace}
+        problem={problem} marks={notes.given} pick={picker.board}
         phrase={pickText(pick, (t) => classes(has(t) && 'cond', level === 2 && !!t.sts && t.text === textLeft[0]?.text && 'glow'), left > 0)}
       />
       <section className="work panel">
         <h2 className="title">{left ? 'わかっている条件は？' : '条件がすべてそろいました'}</h2>
         <div className="talk">
           <p role="status">
-            {tracer.error || message || (level && !marker ? clue : prompt)}
+            {picker.error || message || (level && !marker ? clue : prompt)}
             {left > 0 && <small>（あと{left}つ）</small>}
           </p>
           {left > 0 && <button type="button" className="hint" onClick={askHint}>{level === 1 ? 'もっとヒント' : 'ヒント'}</button>}
@@ -94,7 +95,7 @@ export function ReadConditions({ problem, notes, onNotes, onNext }: Props) {
         {!left && <button type="button" className="go" onClick={onNext}>次へ：結論を見つける</button>}
         {onFigure.length > 0 && left > 0 && (
           <div className="pieces">
-            {marker ? <TraceInput tracer={tracer} figure={problem.figure} /> : (
+            {marker ? <PickInput picker={picker} /> : (
               <div>
                 <h2>図の印の読み方</h2>
                 <div>

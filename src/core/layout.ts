@@ -1,6 +1,6 @@
 import type { ProofNode } from './proof';
 import { reasonName } from './rules';
-import { label, SLOT_LABEL } from './statement';
+import { label, parse, SLOT_LABEL } from './statement';
 
 export interface Box { x: number; y: number; w: number; h: number }
 /** 画面に描くノード。1つの ProofNode は「ことがら」と「根拠」の2つに分かれる */
@@ -30,7 +30,7 @@ export const factText = (n: ProofNode) => {
 };
 /** 問題文の条件は出発点なので、上に根拠のノードを作らない */
 const hasRuleNode = (n: ProofNode) => n.rule !== 'given' && !!(n.st || n.rule);
-const ruleText = (n: ProofNode) => (n.rule ? reasonName(n.rule, n.st) : 'なぜ？');
+const ruleText = (n: ProofNode) => (n.rule ? reasonName(n.rule, n.st) : n.st && parse(n.st).kind === 'cong' ? '合同条件は？' : 'なぜ？');
 
 const factW = (n: ProofNode) => Math.max(92, textWidth(factText(n), 16) + 26);
 const ruleW = (n: ProofNode) => (hasRuleNode(n) ? Math.min(156, Math.max(84, textWidth(ruleText(n), 15) + 22)) : 0);

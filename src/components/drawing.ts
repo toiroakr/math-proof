@@ -121,11 +121,10 @@ export function drawing(figure: Figure) {
     }
   }
 
-  function wedge([p, v, q]: string): string {
+  function wedge([p, v, q]: string, r = 36): string {
     const [V, a, b] = [at(v), dir(v, p), dir(v, q)];
-    const r = 36;
     return `M${V}L${V[0] + a[0] * r} ${V[1] + a[1] * r}A${r} ${r} 0 0 ${a[0] * b[1] - a[1] * b[0] > 0 ? 1 : 0} ${V[0] + b[0] * r} ${V[1] + b[1] * r}Z`;
   }
 
-  return { box, names, line, draw, spotlight };
+  return { box, names, line, wedge, draw, spotlight };
 }

@@ -25,13 +25,14 @@ export function hint(problem: Problem, root: ProofNode, prefer?: Slot | null): H
   if (slot.part === 'why') {
     const s = known.get(key(n.st!));
     if (!s) return { slot, ask: 'このことがらを使わない道すじもあります。別のことがらに置きかえてみましょう。' };
-    return { slot, ask: rule(s.rule).ask, piece: { rule: s.rule } };
+    const ask = n.lockKids ? 'そろっている3つのうち、等しい辺は何組、等しい角は何組ありますか？ 辺と角の位置も見ましょう。' : rule(s.rule).ask;
+    return { slot, ask, piece: { rule: s.rule } };
   }
 
   let parent: ProofNode | undefined;
   walk(root, (m, path) => { if (m.id === n.id) parent = path.at(-1); });
   const ps = parent?.st ? known.get(key(parent.st)) : undefined;
-  if (!parent || !ps || ps.rule !== parent.rule) {
+  if (!parent || !ps || (ps.rule !== parent.rule && !parent.lockKids)) {
     return { slot, ask: `ここには「${SLOT_LABEL[n.kind as keyof typeof SLOT_LABEL]}」が入ります。うまく見つからないときは、上の根拠をかえてみましょう。` };
   }
   const used = parent.kids.flatMap((k) => (k.st ? [key(k.st)] : []));

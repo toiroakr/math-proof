@@ -1,8 +1,7 @@
 import { angKey, between, lineThrough, segKey, type Figure } from './figure';
 
-/** なぞって作る形：辺は2点、角と三角形は3点 */
+/** 図の中の形：辺は2点、角と三角形は3点 */
 export type Shape = 'seg' | 'ang' | 'tri';
-export const LENGTH: Record<Shape, number> = { seg: 2, ang: 3, tri: 3 };
 
 /** 図の2点が、かかれている線で結ばれているか */
 export function connected(fig: Figure, p: string, q: string): boolean {
