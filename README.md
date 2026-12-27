@@ -1,28 +1,41 @@
-# math-proof
+# 証明ツリーパズル（math-proof）
 
 [Demo](https://toiroakr.github.io/math-proof/)
 
-## Project setup
+中学数学の図形の証明を、ツリー型のパズルで解く学習アプリです。結論から「それをいうには何が必要？」と逆向きにたどり、問題文の条件までつなげると、答案の形の証明文ができあがります。
+
+- **ことがら**（黄）：`AB=DE`、`△ABC≡△DEF`、`∠ABC=60°` など。問題文の下線部もピースになる
+- **根拠**（青）：合同条件、対頂角、平行線の錯角など。置くと、必要な前提の数だけ空きが増える
+- **3つのステップ**：同じ問題を「穴うめ」→「骨組みだけ」→「白紙から」の順に、手がかりを減らして解く
+
+## 開発
+
 ```
 npm install
+npm run dev        # 開発サーバー
+npm test           # エンジンと全問題のテスト
+npm run build      # 型チェックして docs/ に出力（GitHub Pages が配信）
 ```
 
-### Compiles and hot-reloads for development
-```
-npm run serve
-```
+## しくみ
 
-### Compiles and minifies for production
-```
-npm run build
-```
+正誤は模範解答との照合ではなく、ルールで判定します。筋の通った別解も正解になります。
 
-### Run your tests
-```
-npm run test
-```
+| ファイル | 役割 |
+| --- | --- |
+| `src/core/statement.ts` | ことがらの書式と種類 |
+| `src/core/figure.ts` | 図の情報。`AB` と `BA`、同じ角の別の書き方などを同一視する |
+| `src/core/rules.ts` | 根拠の一覧。必要な前提、いえる結論、誤りの説明 |
+| `src/core/proof.ts` | 証明ツリーの操作と判定、ステップごとの初期状態 |
+| `src/core/hint.ts` | ヒント（問いかけ → ピースを光らせる） |
+| `src/core/writeup.ts` | ツリーから証明文を作る |
+| `src/problems.ts` | 問題データ |
 
-### Lints and fixes files
-```
-npm run lint
-```
+## 問題の追加
+
+`src/problems.ts` に1件足します。本文の `{表示|ことがら}` がピースになります（表示とことがらが同じなら `{AB=AD}` だけでよい）。
+
+- `figure.lines` には、3点以上が並ぶ直線を並び順に書く（対頂角や角の同一視に使う）
+- `pieces` と `rules` には、模範解答に必要なものと、まぎらわしいものを入れる
+
+`npm test` が、図の座標と条件が合っているか、必要なピースがそろっているか、3つのステップとも最後まで解けるかを全問題について確かめます。

@@ -1,39 +1,25 @@
-<template>
-  <div id="app">
-    <FunctionComponent :mathFunction="mathFunction"/>
-  </div>
-</template>
+<script setup lang="ts">
+import { computed, onUnmounted, ref, watch } from 'vue';
+import HomeView from './components/HomeView.vue';
+import PlayView from './components/PlayView.vue';
+import type { Stage } from './core/proof';
+import { PROBLEMS } from './problems';
 
-<script lang="ts">
-  import { Component, Vue } from 'vue-property-decorator';
-  import FunctionComponent from './components/FunctionWrapper.vue';
-  import { ADD } from './models/functions/add';
+// URL は #問題ID-ステップ（例: #crossing-2）
+const hash = ref(location.hash);
+const onHash = () => { hash.value = location.hash; };
+addEventListener('hashchange', onHash);
+onUnmounted(() => removeEventListener('hashchange', onHash));
 
-  @Component({
-    components: {
-      FunctionComponent,
-    },
-  })
-  export default class App extends Vue {
-    private data() {
-      return {
-        mathFunction: ADD,
-      };
-    }
-  }
+const route = computed(() => {
+  const m = hash.value.match(/^#(.+)-([123])$/);
+  const problem = m && PROBLEMS.find((p) => p.id === m[1]);
+  return problem ? { problem, stage: +m![2] as Stage } : null;
+});
+watch(hash, () => scrollTo(0, 0));
 </script>
 
-<style lang="scss">
-  #app {
-    font-family: 'Avenir', Helvetica, Arial, sans-serif;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-    text-align: center;
-    color: #2c3e50;
-    margin-top: 60px;
-  }
-
-  svg {
-    user-select: none;
-  }
-</style>
+<template>
+  <PlayView v-if="route" :key="hash" :problem="route.problem" :stage="route.stage" />
+  <HomeView v-else />
+</template>

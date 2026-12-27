@@ -1,0 +1,235 @@
+import type { XY } from './core/figure';
+import { S, type Problem } from './core/proof';
+
+const foot = (p: XY, a: XY, b: XY): XY => {
+  const d = [b[0] - a[0], b[1] - a[1]];
+  const t = ((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1]) / (d[0] ** 2 + d[1] ** 2);
+  return [a[0] + t * d[0], a[1] + t * d[1]];
+};
+
+const iso: Record<'A' | 'B' | 'C', XY> = { A: [120, 0], B: [10, 200], C: [230, 200] };
+const [O, P, X, Y]: XY[] = [[0, 110], [240, 110], [270, -33.6], [270, 253.6]];
+const perpendicular = {
+  points: { O, P, X, Y, A: foot(P, O, X), B: foot(P, O, Y) },
+  segments: ['OX', 'OY', 'OP', 'PA', 'PB'],
+  lines: ['OAX', 'OBY'],
+  labelDir: { A: [-0.4, -1], B: [-0.4, 1], P: [1, 0], O: [-1, 0] } as Record<string, XY>,
+};
+
+export const CHAPTERS: { title: string; problems: Problem[] }[] = [
+  {
+    title: '合同条件を使いこなす',
+    problems: [
+      {
+        id: 'numbers',
+        title: '数値を見くらべる',
+        text: '△ABCで{AB=5cm}、{BC=7cm}、{∠ABC=60°}、△DEFで{DE=5cm}、{EF=7cm}、{∠DEF=60°}のとき、△ABC≡△DEFを証明しなさい。',
+        figure: {
+          points: { A: [55, 0], B: [0, 95.26], C: [154, 95.26], D: [305, 0], E: [360, 95.26], F: [206, 95.26] },
+          segments: ['AB', 'BC', 'CA', 'DE', 'EF', 'FD'],
+          labelDir: { A: [0, -1], B: [-1, 0.6], C: [0.6, 1], D: [0, -1], E: [1, 0.6], F: [-0.6, 1] },
+        },
+        pieces: ['AB=DE', 'BC=EF', 'AC=DF', '∠ABC=∠DEF', '∠BAC=∠EDF', '∠ACB=∠DFE'],
+        rules: ['sss', 'sas', 'asa', 'sameValue', 'commonSide'],
+        solution: S('△ABC≡△DEF', 'sas',
+          S('AB=DE', 'sameValue', S('AB=5cm', 'given'), S('DE=5cm', 'given')),
+          S('∠ABC=∠DEF', 'sameValue', S('∠ABC=60°', 'given'), S('∠DEF=60°', 'given')),
+          S('BC=EF', 'sameValue', S('BC=7cm', 'given'), S('EF=7cm', 'given'))),
+      },
+      {
+        id: 'kite',
+        title: '重なっている辺',
+        text: '四角形ABCDで{AB=AD}、{BC=DC}のとき、△ABC≡△ADCを証明しなさい。',
+        figure: {
+          points: { A: [120, 0], B: [20, 85], C: [120, 230], D: [220, 85] },
+          segments: ['AB', 'BC', 'CD', 'DA', 'AC'],
+        },
+        pieces: ['AC=AC', 'AB=BC', '∠BAC=∠DAC', '∠ABC=∠ADC'],
+        rules: ['sss', 'sas', 'asa', 'commonSide', 'commonAngle', 'vertical'],
+        solution: S('△ABC≡△ADC', 'sss', S('AB=AD', 'given'), S('BC=DC', 'given'), S('AC=AC', 'commonSide')),
+      },
+      {
+        id: 'angle-sum',
+        title: '残りの角を求める',
+        text: '△ABCで{BC=6cm}、{∠BAC=70°}、{∠ABC=50°}、△DEFで{EF=6cm}、{∠DEF=50°}、{∠DFE=60°}のとき、△ABC≡△DEFを証明しなさい。',
+        figure: {
+          points: { A: [88.86, 0], B: [0, 105.9], C: [150, 105.9], D: [288.86, 0], E: [200, 105.9], F: [350, 105.9] },
+          segments: ['AB', 'BC', 'CA', 'DE', 'EF', 'FD'],
+          labelDir: { A: [0, -1], B: [-1, 0.6], C: [0.6, 1], D: [0, -1], E: [-0.6, 1], F: [1, 0.6] },
+        },
+        pieces: ['BC=EF', 'AB=DE', '∠ABC=∠DEF', '∠ACB=∠DFE', '∠BAC=∠EDF', '∠ACB=60°', '∠EDF=70°'],
+        rules: ['sss', 'sas', 'asa', 'sameValue', 'angleSum'],
+        solution: S('△ABC≡△DEF', 'asa',
+          S('∠ABC=∠DEF', 'sameValue', S('∠ABC=50°', 'given'), S('∠DEF=50°', 'given')),
+          S('BC=EF', 'sameValue', S('BC=6cm', 'given'), S('EF=6cm', 'given')),
+          S('∠ACB=∠DFE', 'sameValue',
+            S('∠ACB=60°', 'angleSum', S('∠BAC=70°', 'given'), S('∠ABC=50°', 'given')),
+            S('∠DFE=60°', 'given'))),
+      },
+    ],
+  },
+  {
+    title: '合同から、辺や角へ',
+    problems: [
+      {
+        id: 'crossing',
+        title: '交わる2本の線分',
+        text: '線分ABとCDが点Oで交わり、{OA=OB}、{OC=OD}のとき、AC=BDを証明しなさい。',
+        figure: {
+          points: { A: [10, 40], B: [270, 160], C: [80, 190], D: [200, 10], O: [140, 100] },
+          segments: ['AB', 'CD', 'AC', 'BD'],
+          lines: ['AOB', 'COD'],
+          labelDir: { O: [-0.3, -1] },
+        },
+        pieces: ['△OAC≡△OBD', '△OAC≡△ODB', '∠AOC=∠BOD', '∠OAC=∠OBD', '∠ACO=∠BDO'],
+        rules: ['sss', 'sas', 'asa', 'cpSide', 'cpAngle', 'vertical', 'commonAngle', 'commonSide'],
+        solution: S('AC=BD', 'cpSide', S('△OAC≡△OBD', 'sas',
+          S('OA=OB', 'given'), S('∠AOC=∠BOD', 'vertical'), S('OC=OD', 'given'))),
+      },
+      {
+        id: 'parallel',
+        title: '平行線があったら',
+        text: '線分ADとBCが点Oで交わっている。{AB∥CD}、{AB=DC}のとき、OA=ODを証明しなさい。',
+        figure: {
+          points: { A: [30, 0], B: [190, 0], C: [70, 170], D: [230, 170], O: [130, 85] },
+          segments: ['AB', 'CD', 'AD', 'BC'],
+          lines: ['AOD', 'BOC'],
+          labelDir: { O: [1, 0] },
+        },
+        pieces: ['△OAB≡△ODC', '△OAB≡△OCD', '∠OAB=∠ODC', '∠OBA=∠OCD', '∠AOB=∠DOC', 'OB=OC'],
+        rules: ['sss', 'sas', 'asa', 'cpSide', 'cpAngle', 'vertical', 'alternate', 'correspondingAngle'],
+        solution: S('OA=OD', 'cpSide', S('△OAB≡△ODC', 'asa',
+          S('∠OAB=∠ODC', 'alternate', S('AB∥CD', 'given')),
+          S('AB=DC', 'given'),
+          S('∠OBA=∠OCD', 'alternate', S('AB∥CD', 'given')))),
+      },
+      {
+        id: 'to-parallel',
+        title: '平行を証明する',
+        text: '△ABCの辺BCの{中点をM|mid M BC}とし、AMの延長上に{AM=DM}となる点Dをとる。このとき、AB∥CDを証明しなさい。',
+        figure: {
+          points: { A: [70, 0], B: [0, 115], C: [240, 115], M: [120, 115], D: [170, 230] },
+          segments: ['AB', 'BC', 'CA', 'AD', 'CD'],
+          lines: ['BMC', 'AMD'],
+          labelDir: { M: [-0.6, 1.1] },
+        },
+        pieces: ['△ABM≡△DCM', '△ABM≡△CDM', 'BM=CM', 'AB=DC', '∠AMB=∠DMC', '∠ABM=∠DCM', '∠BAM=∠CDM'],
+        rules: ['sss', 'sas', 'asa', 'cpSide', 'cpAngle', 'vertical', 'midpoint', 'alternate', 'alternateConverse'],
+        solution: S('AB∥CD', 'alternateConverse', S('∠ABM=∠DCM', 'cpAngle', S('△ABM≡△DCM', 'sas',
+          S('AM=DM', 'given'), S('∠AMB=∠DMC', 'vertical'), S('BM=CM', 'midpoint', S('mid M BC', 'given'))))),
+      },
+    ],
+  },
+  {
+    title: '二等辺三角形と直角三角形',
+    problems: [
+      {
+        id: 'iso-base',
+        title: '底角はなぜ等しい？',
+        text: '{AB=AC}の二等辺三角形ABCで、{∠BACの二等分線をAD|bis AD BAC}（Dは辺BC上の点）とする。このとき、∠ABC=∠ACBを証明しなさい。',
+        figure: {
+          points: { ...iso, D: [120, 200] },
+          segments: ['AB', 'BC', 'CA', 'AD'],
+          lines: ['BDC'],
+          labelDir: { D: [0, 1] },
+        },
+        pieces: ['△ABD≡△ACD', '△ABD≡△CAD', '∠BAD=∠CAD', 'AD=AD', 'BD=CD', '∠ADB=∠ADC'],
+        rules: ['sss', 'sas', 'asa', 'cpSide', 'cpAngle', 'commonSide', 'commonAngle', 'bisector'],
+        solution: S('∠ABC=∠ACB', 'cpAngle', S('△ABD≡△ACD', 'sas',
+          S('AB=AC', 'given'), S('∠BAD=∠CAD', 'bisector', S('bis AD BAC', 'given')), S('AD=AD', 'commonSide'))),
+      },
+      {
+        id: 'altitudes',
+        title: '2本の垂線',
+        text: '{AB=AC}の二等辺三角形ABCで、頂点B、Cから辺AC、ABに{垂線BD、CE|∠BDC=∠CEB=90°}をひく。このとき、BD=CEを証明しなさい。',
+        alsoGiven: ['∠ADB=∠AEC=90°'],
+        figure: {
+          points: { ...iso, D: foot(iso.B, iso.A, iso.C), E: foot(iso.C, iso.A, iso.B) },
+          segments: ['AB', 'BC', 'CA', 'BD', 'CE'],
+          lines: ['AEB', 'ADC'],
+          labelDir: { D: [1, -0.4], E: [-1, -0.4] },
+        },
+        pieces: ['△BCD≡△CBE', '△ABD≡△ACE', 'BC=CB', '∠BCD=∠CBE', '∠BAD=∠CAE', 'CD=BE', 'AD=AE'],
+        rules: ['sss', 'sas', 'asa', 'rhs', 'rha', 'cpSide', 'cpAngle', 'commonSide', 'commonAngle', 'isoBase'],
+        solution: S('BD=CE', 'cpSide', S('△BCD≡△CBE', 'rha',
+          S('∠BDC=∠CEB=90°', 'given'), S('BC=CB', 'commonSide'), S('∠BCD=∠CBE', 'isoBase', S('AB=AC', 'given')))),
+      },
+      {
+        id: 'bisector-distance',
+        title: '二等分線上の点',
+        text: '{∠XOYの二等分線OP|bis OP XOY}上の点Pから、OX、OYに{垂線PA、PB|∠OAP=∠OBP=90°}をひく。このとき、PA=PBを証明しなさい。',
+        figure: perpendicular,
+        pieces: ['△OAP≡△OBP', '△OAP≡△PBO', 'OP=OP', '∠AOP=∠BOP', 'OA=OB', '∠APO=∠BPO'],
+        rules: ['sss', 'sas', 'asa', 'rhs', 'rha', 'cpSide', 'cpAngle', 'commonSide', 'bisector'],
+        solution: S('PA=PB', 'cpSide', S('△OAP≡△OBP', 'rha',
+          S('∠OAP=∠OBP=90°', 'given'), S('OP=OP', 'commonSide'), S('∠AOP=∠BOP', 'bisector', S('bis OP XOY', 'given')))),
+      },
+      {
+        id: 'distance-bisector',
+        title: '逆もいえる？',
+        text: '∠XOYの内部の点Pから、OX、OYに{垂線PA、PB|∠OAP=∠OBP=90°}をひくと、{PA=PB}になった。このとき、∠AOP=∠BOPを証明しなさい。',
+        figure: perpendicular,
+        pieces: ['△OAP≡△OBP', '△OAP≡△PBO', 'OP=OP', 'OA=OB', '∠APO=∠BPO'],
+        rules: ['sss', 'sas', 'asa', 'rhs', 'rha', 'cpSide', 'cpAngle', 'commonSide', 'bisector'],
+        solution: S('∠AOP=∠BOP', 'cpAngle', S('△OAP≡△OBP', 'rhs',
+          S('∠OAP=∠OBP=90°', 'given'), S('OP=OP', 'commonSide'), S('PA=PB', 'given'))),
+      },
+    ],
+  },
+  {
+    title: '組み合わせて解く',
+    problems: [
+      {
+        id: 'parallelogram',
+        title: '平行四辺形の対辺',
+        text: '四角形ABCDで{AB∥DC}、{AD∥BC}のとき、AB=CDを証明しなさい。',
+        figure: {
+          points: { A: [60, 0], B: [0, 150], C: [200, 150], D: [260, 0] },
+          segments: ['AB', 'BC', 'CD', 'DA', 'AC'],
+        },
+        pieces: ['△ABC≡△CDA', '△ABC≡△ADC', 'AC=CA', '∠BAC=∠DCA', '∠BCA=∠DAC', '∠ABC=∠CDA', 'BC=DA'],
+        rules: ['sss', 'sas', 'asa', 'cpSide', 'cpAngle', 'commonSide', 'vertical', 'alternate', 'correspondingAngle'],
+        solution: S('AB=CD', 'cpSide', S('△ABC≡△CDA', 'asa',
+          S('∠BAC=∠DCA', 'alternate', S('AB∥DC', 'given')),
+          S('AC=CA', 'commonSide'),
+          S('∠BCA=∠DAC', 'alternate', S('AD∥BC', 'given')))),
+      },
+      {
+        id: 'two-congruences',
+        title: '合同を2回使う',
+        text: '四角形ABCDで{AB=AD}、{BC=DC}とし、対角線ACとBDの交点をEとする。このとき、BE=DEを証明しなさい。',
+        figure: {
+          points: { A: [120, 0], B: [20, 85], C: [120, 230], D: [220, 85], E: [120, 85] },
+          segments: ['AB', 'BC', 'CD', 'DA', 'AC', 'BD'],
+          lines: ['AEC', 'BED'],
+          labelDir: { E: [0.8, 0.9] },
+        },
+        pieces: ['△ABE≡△ADE', '△ABC≡△ADC', '△ABE≡△CBE', 'AE=AE', 'AC=AC', '∠BAE=∠DAE', '∠AEB=∠AED', '∠ABE=∠ADE'],
+        rules: ['sss', 'sas', 'asa', 'cpSide', 'cpAngle', 'commonSide', 'vertical', 'isoBase'],
+        solution: S('BE=DE', 'cpSide', S('△ABE≡△ADE', 'sas',
+          S('AB=AD', 'given'),
+          S('∠BAE=∠DAE', 'cpAngle', S('△ABC≡△ADC', 'sss', S('AB=AD', 'given'), S('BC=DC', 'given'), S('AC=AC', 'commonSide'))),
+          S('AE=AE', 'commonSide'))),
+      },
+      {
+        id: 'equilateral',
+        title: '並んだ正三角形',
+        text: '線分AB上に点Cをとり、同じ側に{正三角形ACD|equi ACD}と{正三角形CBE|equi CBE}をつくる。このとき、AE=DBを証明しなさい。',
+        figure: {
+          points: { A: [0, 150], C: [140, 150], B: [240, 150], D: [70, 28.76], E: [190, 63.4] },
+          segments: ['AB', 'AD', 'DC', 'CE', 'EB', 'AE', 'DB'],
+          lines: ['ACB'],
+          labelDir: { C: [0, 1], D: [0, -1], E: [0.4, -1] },
+        },
+        pieces: ['△ACE≡△DCB', '△ACE≡△BCD', 'AC=DC', 'CE=CB', 'AC=CB', '∠ACE=∠DCB', '∠ACD=∠ECB', '∠CAE=∠CDB'],
+        rules: ['sss', 'sas', 'asa', 'cpSide', 'cpAngle', 'equiSide', 'equiAngle', 'addAngle', 'commonAngle', 'vertical'],
+        solution: S('AE=DB', 'cpSide', S('△ACE≡△DCB', 'sas',
+          S('AC=DC', 'equiSide', S('equi ACD', 'given')),
+          S('∠ACE=∠DCB', 'addAngle', S('∠ACD=∠ECB', 'equiAngle', S('equi ACD', 'given'), S('equi CBE', 'given'))),
+          S('CE=CB', 'equiSide', S('equi CBE', 'given')))),
+      },
+    ],
+  },
+];
+
+export const PROBLEMS = CHAPTERS.flatMap((c) => c.problems);
