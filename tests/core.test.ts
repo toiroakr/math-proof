@@ -3,7 +3,7 @@ import { degrees, statementKey, type Figure } from '../src/core/figure';
 import { hint } from '../src/core/hint';
 import { layout } from '../src/core/layout';
 import {
-  evaluate, find, givens, isGiven, putRule, putStatement, start, whyNotRule, whyNotStatement,
+  evaluate, find, givens, isGiven, putRule, putStatement, start, walk, whyNotRule, whyNotStatement,
   type Problem, type ProofNode, type Solution, type Stage,
 } from '../src/core/proof';
 import { checkRule, rule, RULES, type RuleId } from '../src/core/rules';
@@ -46,7 +46,7 @@ function solveByHints(p: Problem, stage: Stage): ProofNode {
     const n = find(root, h.slot.id)!;
     if ('st' in h.piece) {
       expect(whyNotStatement(n, h.piece.st)).toBeNull();
-      putStatement(p, n, h.piece.st);
+      putStatement(n, h.piece.st);
     } else {
       expect(whyNotRule(n, h.piece.rule)).toBeNull();
       putRule(n, h.piece.rule);
@@ -141,13 +141,24 @@ describe('誤りの指摘', () => {
     expect(checkRule(f, 'rha', '△ABD≡△ACE', ['∠ADB=∠AEC=90°', 'AB=AC', '∠BAD=∠CAE'])).toBeNull();
     expect(checkRule(f, 'rha', '△ABD≡△ACE', ['∠ADB=∠AEC=90°', 'BD=CE', '∠BAD=∠CAE'])).toMatchObject({ at: 1 });
   });
+  it('問題文にないことがらを仮定にはできない', () => {
+    const p = byId('crossing');
+    const root = start(p, 3);
+    putRule(root, 'given');
+    expect(evaluate(p, root).errors.get(root.id)).toContain('仮定ではありません');
+  });
+  it('穴うめでも、仮定のことがらは最初から埋まっていない', () => {
+    for (const p of PROBLEMS) {
+      walk(start(p, 1), (n) => { if (n.rule === 'given') expect(n.st).toBeNull(); });
+    }
+  });
   it('結論そのものを根拠にする循環は認めない', () => {
     const p = byId('crossing');
     const root = start(p, 3);
     putRule(root, 'cpSide');
-    putStatement(p, root.kids[0], '△OAC≡△OBD');
+    putStatement(root.kids[0], '△OAC≡△OBD');
     putRule(root.kids[0], 'sss');
-    putStatement(p, root.kids[0].kids[0], 'BD=AC');
+    putStatement(root.kids[0].kids[0], 'BD=AC');
     expect(evaluate(p, root).errors.get(root.kids[0].kids[0].id)).toContain('いま証明しようとしている');
   });
 });
@@ -157,10 +168,13 @@ it('模範解答とちがう道すじでも正解になる', () => {
   const root = start(p, 3);
   putRule(root, 'cpSide');
   const c = root.kids[0];
-  putStatement(p, c, '△ABD≡△ACE');
+  putStatement(c, '△ABD≡△ACE');
   putRule(c, 'rha');
-  ['∠ADB=∠AEC=90°', 'AB=AC', '∠BAD=∠CAE'].forEach((s, i) => putStatement(p, c.kids[i], s));
+  ['∠ADB=∠AEC=90°', 'AB=AC', '∠BAD=∠CAE'].forEach((s, i) => putStatement(c.kids[i], s));
   putRule(c.kids[2], 'commonAngle');
+  expect(evaluate(p, root).proven).toBe(false); // 仮定も、自分で根拠を入れるまでは未完成
+  putRule(c.kids[0], 'given');
+  putRule(c.kids[1], 'given');
   expect(evaluate(p, root).proven).toBe(true);
 });
 

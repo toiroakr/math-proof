@@ -28,8 +28,7 @@ export const factText = (n: ProofNode) => {
   if (n.st) return label(n.st);
   return n.kind === 'goal' ? '' : SLOT_LABEL[n.kind];
 };
-/** 仮定は、それ以上さかのぼらない出発点なので、根拠のノードを作らない */
-const hasRuleNode = (n: ProofNode) => n.rule !== 'given' && !!(n.st || n.rule);
+const hasRuleNode = (n: ProofNode) => !!(n.st || n.rule);
 const ruleText = (n: ProofNode) => (n.rule ? rule(n.rule).name : 'なぜ？');
 
 const factW = (n: ProofNode) => Math.max(92, textWidth(factText(n), 16) + 26);

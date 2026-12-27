@@ -6,6 +6,8 @@
   --rule: light-dark(#c9d4ce, #3b4f47);
   --board: #1d4f40;
   --board-ink: #f6f7ef;
+  --given: light-dark(#ffdfe6, #5c2b3a);
+  --given-edge: light-dark(#dd7f98, #c77088);
   --edge: light-dark(#7f938a, #8ba097);
   --action: light-dark(#1d4f40, #ffe169);
   --on-action: light-dark(#ffffff, #1c2b26);
@@ -92,6 +94,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .node.why { background: var(--why); border-color: var(--why-edge); border-radius: 5px; font-size: 15px; text-wrap: balance; word-break: auto-phrase; }
 .node small { font-size: 13px; font-weight: 500; line-height: 1.1; }
 .node.empty { background: var(--bg); border-style: dashed; color: var(--sub); font-weight: 500; }
+.given { background: var(--given); border-color: var(--given-edge); }
 .node.goal.st { border-width: 4px; }
 .node.done { border-color: var(--done); }
 .node.bad { border-color: var(--bad); color: var(--bad); }

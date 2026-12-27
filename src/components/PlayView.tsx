@@ -5,7 +5,7 @@ import {
   textParts, walk, whyNotRule, whyNotStatement, type Problem, type ProofNode, type Slot, type Stage,
 } from '../core/proof';
 import { rule, type RuleId } from '../core/rules';
-import { label } from '../core/statement';
+import { label, parse } from '../core/statement';
 import { circled, writeup } from '../core/writeup';
 import { PROBLEMS } from '../problems';
 import { markCleared, useCleared } from '../progress';
@@ -17,7 +17,11 @@ import { useDrag } from './useDrag';
 type Piece = { st: string } | { rule: RuleId };
 
 const partOf = (p: Piece): Slot['part'] => ('st' in p ? 'st' : 'why');
-const nameOf = (p: Piece) => ('st' in p ? label(p.st) : rule(p.rule).name);
+const nameOf = (p: Piece) => {
+  if ('st' in p) return label(p.st);
+  return p.rule === 'given' ? '仮定（問題文にある条件）' : rule(p.rule).name;
+};
+const KINDS = ['cong', 'seg', 'ang', 'para', 'mid', 'bis', 'equi', 'len', 'deg'];
 const samePiece = (a: Piece, b: Piece) => ('st' in a ? 'st' in b && a.st === b.st : 'rule' in b && a.rule === b.rule);
 const whyNot = (n: ProofNode, p: Piece) => ('st' in p ? whyNotStatement(n, p.st) : whyNotRule(n, p.rule));
 const fits = (n: ProofNode | null, p: Piece) => !!n && whyNot(n, p) === null;
@@ -40,6 +44,9 @@ export function PlayView({ problem, stage }: { problem: Problem; stage: Stage })
   const status = useMemo(() => evaluate(problem, root), [problem, root]);
   const lines = useMemo(() => writeup(problem, root), [problem, root]);
   const given = useMemo(() => givens(problem), [problem]);
+  // どれが仮定かは自分で見分けるので、問題文のことがらも混ぜて種類順に並べる
+  const facts = useMemo(() => [...given, ...problem.pieces]
+    .sort((a, b) => KINDS.indexOf(parse(a).kind) - KINDS.indexOf(parse(b).kind) || (a < b ? -1 : 1)), [given, problem]);
   const selNode = sel && find(root, sel.id);
   const errors = [...status.errors];
   const removable = !!selNode && (sel.part === 'st'
@@ -108,7 +115,7 @@ export function PlayView({ problem, stage }: { problem: Problem; stage: Stage })
     const no = whyNot(find(root, id)!, p);
     if (no) { setMessage(no); return; }
 
-    const { tree, node } = edit(id, (n) => ('st' in p ? putStatement(problem, n, p.st) : putRule(n, p.rule)));
+    const { tree, node } = edit(id, (n) => ('st' in p ? putStatement(n, p.st) : putRule(n, p.rule)));
     const open = openSlots(tree);
     const inside = new Set<number>();
     walk(node, (n) => inside.add(n.id));
@@ -153,6 +160,7 @@ export function PlayView({ problem, stage }: { problem: Problem; stage: Stage })
       className={classes(
         'piece', 'st' in p ? 'fact' : 'reason',
         !fits(selNode, p) && 'dim',
+        'rule' in p && p.rule === 'given' && 'given',
         'st' in p && used.has(p.st) && 'used',
         nudge?.glow && nudge.hint.piece && samePiece(nudge.hint.piece, p) && 'glow',
       )}
@@ -222,14 +230,12 @@ export function PlayView({ problem, stage }: { problem: Problem; stage: Stage })
           </div>
           <div className="pieces">
             <div className="facts">
-              <h2>問題文から</h2>
-              <div>{given.map((st) => button({ st }))}</div>
-              <h2>図から考える</h2>
-              <div>{problem.pieces.map((st) => button({ st }))}</div>
+              <h2>ことがら</h2>
+              <div>{facts.map((st) => button({ st }))}</div>
             </div>
             <div className="reasons">
               <h2>根拠</h2>
-              <div>{problem.rules.map((r) => button({ rule: r }))}</div>
+              <div>{(['given', ...problem.rules] as RuleId[]).map((r) => button({ rule: r }))}</div>
             </div>
           </div>
         </aside>

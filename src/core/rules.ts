@@ -116,7 +116,7 @@ const triAngles = (fig: Figure, t: string) => [0, 1, 2].map((i) => angleOf(fig, 
 
 export const RULES = {
   given: {
-    name: '仮定', because: '仮定', ask: '問題文に書いてあることを使えませんか？',
+    name: '仮定', because: '仮定', ask: '問題文をもう一度読んでみましょう。書いてあることを使えませんか？',
     concludes: ['seg', 'ang', 'para', 'len', 'deg', 'mid', 'bis', 'equi'], premises: [],
     check: () => null, // 問題文にあるかどうかは proof.ts で見る
   },

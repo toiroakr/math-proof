@@ -63,12 +63,13 @@ export function isGiven(problem: Problem, st: string): boolean {
 }
 
 export function start(problem: Problem, stage: Stage): ProofNode {
+  // 合同条件の前提と、仮定のことがらを空ける
   const locked = (s: Solution, kind: ProofNode['kind'], blank = false): ProofNode => node(kind, {
     st: blank ? null : s.st,
     lockSt: !blank,
     rule: s.rule,
     lockRule: true,
-    kids: s.kids.map((k, i) => locked(k, rule(s.rule).premises[i], rule(s.rule).concludes[0] === 'cong')),
+    kids: s.kids.map((k, i) => locked(k, rule(s.rule).premises[i], k.rule === 'given' || rule(s.rule).concludes[0] === 'cong')),
   });
   const skeleton = (s: Solution, kind: ProofNode['kind']): ProofNode => {
     const isCong = rule(s.rule).concludes[0] === 'cong';
@@ -110,10 +111,11 @@ export function whyNotRule(n: ProofNode, id: RuleId): string | null {
     ? null : `「${rule(id).name}」からは、「${label(n.st)}」の形のことがらはいえません。`;
 }
 
-export function putStatement(problem: Problem, n: ProofNode, st: string): void {
+/** 仮定かどうかも本人に判断させるので、問題文にあることがらでも根拠は空けておく */
+export function putStatement(n: ProofNode, st: string): void {
   n.st = st;
   if (n.lockRule) return;
-  n.rule = isGiven(problem, st) ? 'given' : null;
+  n.rule = null;
   n.kids = [];
 }
 
@@ -154,7 +156,7 @@ export function evaluate(problem: Problem, root: ProofNode): Status {
     }
     if (!n.rule) return false;
     let e: RuleError | null;
-    if (n.rule === 'given') e = isGiven(problem, n.st) ? null : { msg: 'これは問題文に書かれていません。' };
+    if (n.rule === 'given') e = isGiven(problem, n.st) ? null : { msg: 'これは問題文に書かれていないので、仮定ではありません。ほかの根拠が必要です。' };
     else e = checkRule(figure, n.rule, n.st, n.kids.map((k) => k.st));
     if (e) {
       const at = e.at === undefined ? n.id : n.kids[e.at].id;

@@ -85,6 +85,7 @@ export function ProofGraph({ root, sel, status, onSelect, onLook }: Props) {
                   'node', part,
                   !(part === 'st' ? node.st : node.rule) && 'empty',
                   node.kind === 'goal' && 'goal',
+                  part === 'why' && node.rule === 'given' && 'given',
                   status.done.has(node.id) && 'done',
                   part === 'st' && status.errors.has(node.id) && 'bad',
                   key === picked && 'picked',
@@ -94,7 +95,6 @@ export function ProofGraph({ root, sel, status, onSelect, onLook }: Props) {
                 onPointerEnter={() => onLook(node.st)} onPointerLeave={() => onLook(null)}
               >
                 {part === 'st' && node.kind === 'goal' && <small>結論</small>}
-                {part === 'st' && node.rule === 'given' && <small>仮定</small>}
                 <span>{text}</span>
               </button>
             ))}
