@@ -54,6 +54,7 @@ export function ReadConditions({ problem, notes, onNotes, onNext }: Props) {
     setLevel(0);
     if (!left) return;
     if (t.goal) setMessage(`「${t.text}」は、これから証明することです。わかっている条件ではありません。`);
+    else if (!t.sts && onFigure.length && /印|等しい/.test(t.text)) setMessage('どこが等しいかは、図の印を見るとわかります。下から「図の印の読み方」をえらびましょう。');
     else if (!t.sts) setMessage(`「${t.text}」だけでは、条件になりません。等しい、平行、中点など、何かがいえるところを探しましょう。`);
     else if (has(t)) setMessage('それは、もう見つけています。');
     else add(t.sts);
@@ -68,8 +69,8 @@ export function ReadConditions({ problem, notes, onNotes, onNext }: Props) {
 
   const prompt = marker ? marker.ask
     : left ? (onFigure.length
-      ? '条件をすべて集めましょう。文はタップ、図の印は下から読み方をえらびます。'
-      : '問題文を読んで、わかっている条件をすべてタップしましょう。')
+      ? '問題文の枠をタップするか、下から図の印の読み方をえらんで、条件をすべて集めましょう。'
+      : '問題文の枠のうち、条件が書いてあるものを、すべてタップしましょう。')
     : `${notes.given.length}つの条件は、証明の中で理由なしに使えます。`;
   const clue = textLeft.length ? '「＝」や「∥」のほかに、「中点」「二等分線」「垂線」「正三角形」のような言葉も条件になります。'
     : level === 1 ? '図の中に、まだ読んでいない白い印や数値があります。' : `図に「${mark?.marker.name}」があります。`;
@@ -78,7 +79,7 @@ export function ReadConditions({ problem, notes, onNotes, onNext }: Props) {
     <main className="play">
       <Question
         problem={problem} marks={notes.given} trace={tracer.trace}
-        phrase={pickText(pick, (t) => classes(has(t) && 'cond', level === 2 && !!t.sts && t.text === textLeft[0]?.text && 'glow'))}
+        phrase={pickText(pick, (t) => classes(has(t) && 'cond', level === 2 && !!t.sts && t.text === textLeft[0]?.text && 'glow'), left > 0)}
       />
       <section className="work panel">
         <h2 className="title">{left ? 'わかっている条件は？' : '条件がすべてそろいました'}</h2>

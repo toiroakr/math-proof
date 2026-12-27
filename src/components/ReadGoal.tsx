@@ -29,7 +29,7 @@ export function ReadGoal({ problem, notes, onNotes, onNext }: Props) {
         problem={problem} marks={notes.given}
         phrase={pickText(pick, (t) => (t.goal
           ? classes(notes.goal && 'goal', level === 2 && 'glow')
-          : t.sts && 'cond'))}
+          : t.sts && 'cond'), !notes.goal)}
       />
       <section className="work panel">
         <h2 className="title">{notes.goal ? '結論が見つかりました' : 'この問題で、証明したいことは？'}</h2>
@@ -37,7 +37,7 @@ export function ReadGoal({ problem, notes, onNotes, onNext }: Props) {
           <p role="status">
             {notes.goal ? `わかっている条件から「${label(problem.solution.st)}」をいうのが、この問題のゴールです。`
               : level ? '「〜を証明しなさい」の前を読みましょう。'
-              : message || '証明したいことを「結論」といいます。問題文からタップしましょう。'}
+              : message || '証明したいことを「結論」といいます。問題文の枠から、1つタップしましょう。'}
           </p>
           {!notes.goal && <button type="button" className="hint" onClick={askHint}>{level === 1 ? 'もっとヒント' : 'ヒント'}</button>}
         </div>
