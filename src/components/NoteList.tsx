@@ -3,37 +3,32 @@ import { isCalculation } from '../core/reading';
 import { reasonName } from '../core/rules';
 import { label } from '../core/statement';
 import type { Notes } from '../notes';
-import { classes } from './classes';
 
-/** 集めたこと。goal を付けると、結論の欄も（まだなら空のまま）見せる */
-export function NoteList({ problem, notes, goal }: { problem: Problem; notes: Notes; goal?: boolean }) {
-  if (!notes.given.length) return null;
-  const groups = [
-    { title: '計算で求めたこと', list: notes.found.filter((s) => isCalculation(s.rule)) },
-    { title: '等しいとわかったこと', list: notes.found.filter((s) => !isCalculation(s.rule)) },
-  ].filter((g) => g.list.length);
+type Row = { st: string; from: string };
+
+function List({ title, rows }: { title: string; rows: Row[] }) {
+  if (!rows.length) return null;
+  return (
+    <section>
+      <h2>{title}</h2>
+      <ul>{rows.map((r) => <li key={r.st}><b>{label(r.st)}</b><span>{r.from}</span></li>)}</ul>
+    </section>
+  );
+}
+
+/** 見つけた条件と、それが書いてあった場所 */
+export function GivenList({ problem, notes }: { problem: Problem; notes: Notes }) {
+  const rows = notes.given.map((st) => ({ st, from: problem.figureGivens?.includes(st) ? '図の印' : '問題文' }));
+  return <div className="notes"><List title="見つけた条件" rows={rows} /></div>;
+}
+
+/** 図からいえたことと、その理由 */
+export function FoundList({ notes }: { notes: Notes }) {
+  const rows = (calc: boolean) => notes.found.filter((s) => isCalculation(s.rule) === calc).map((s) => ({ st: s.st, from: reasonName(s.rule, s.st) }));
   return (
     <div className="notes">
-      <section>
-        <h2>わかっている条件</h2>
-        <ul>
-          {notes.given.map((st) => (
-            <li key={st}><b>{label(st)}</b><span>{problem.figureGivens?.includes(st) ? '図の印' : '問題文'}</span></li>
-          ))}
-        </ul>
-      </section>
-      {groups.map((g) => (
-        <section key={g.title}>
-          <h2>{g.title}</h2>
-          <ul>{g.list.map((s) => <li key={s.st}><b>{label(s.st)}</b><span>{reasonName(s.rule, s.st)}</span></li>)}</ul>
-        </section>
-      ))}
-      {goal && (
-        <section className={classes('aim', !notes.goal && 'empty')}>
-          <h2>証明したいこと</h2>
-          <b>{notes.goal ? label(problem.solution.st) : '？'}</b>
-        </section>
-      )}
+      <List title="計算で求めたこと" rows={rows(true)} />
+      <List title="等しいとわかったこと" rows={rows(false)} />
     </div>
   );
 }

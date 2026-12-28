@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { statementKey } from '../core/figure';
 import { hint, type Hint } from '../core/hint';
 import {
@@ -12,6 +12,7 @@ import { writeup } from '../core/writeup';
 import { PROBLEMS } from '../problems';
 import type { Notes } from '../notes';
 import { markCleared } from '../progress';
+import type { Block } from './Blocks';
 import { classes } from './classes';
 import { ProofGraph } from './ProofGraph';
 import { ProofText } from './ProofText';
@@ -43,8 +44,10 @@ function nextStep(problem: Problem) {
   return p ? { href: `#${p.id}`, text: `次の問題「${p.title}」` } : { href: '#', text: '問題をえらぶ' };
 }
 
-/** ④ 集めた手札を使って、結論からツリーを組む */
-export function BuildTree({ problem, notes, onBack }: { problem: Problem; notes: Notes; onBack: (phase: 1 | 3) => void }) {
+/** 集めた手札を使って、結論からツリーを組む */
+export function BuildTree({ problem, notes, blocks, onOpen }: {
+  problem: Problem; notes: Notes; blocks: ReactNode; onOpen: (b: Block) => void;
+}) {
   const [root, setRoot] = useState(() => start(problem, PLAY_STAGE));
   const [sel, setSel] = useState<Slot | null>(() => openSlots(root)[0] ?? null);
   const [history, setHistory] = useState<ProofNode[]>([]);
@@ -61,10 +64,10 @@ export function BuildTree({ problem, notes, onBack }: { problem: Problem; notes:
   const unknown = useMemo(() => unproven(problem), [problem]);
   const found = notes.found.map((f) => f.st);
   const reasons = [...CONDITIONS, ...problem.rules.filter((id) => !isReadingRule(id) && !CONDITIONS.includes(id))];
-  /** ヒントの答えをまだ集めていないとき、それを探しに戻る手順 */
+  /** ヒントの答えをまだ集めていないとき、それを探すブロック */
   const want = nudge?.glow && nudge.hint.piece && 'st' in nudge.hint.piece ? nudge.hint.piece.st : null;
   const missing = !want || parse(want).kind === 'cong' || [...given, ...found, ...unknown].some((s) => statementKey(problem.figure, s) === statementKey(problem.figure, want)) ? null
-    : isGiven(problem, want) ? 1 : 3;
+    : isGiven(problem, want) ? 'given' : 'figure';
   const selNode = sel && find(root, sel.id);
   const errors = [...status.errors];
   const removable = !!selNode && (sel.part === 'st'
@@ -221,7 +224,7 @@ export function BuildTree({ problem, notes, onBack }: { problem: Problem; notes:
     : sel?.part === 'why' && selNode?.lockKids ? 'そろった3つを見て、どの合同条件が使えるかえらびましょう。'
     : sel?.part === 'why' && selNode?.st && parse(selNode.st).kind === 'cong' ? 'どの合同条件を使って、合同をいいますか？'
     : sel?.part === 'why' ? 'なぜそれがいえるのか、根拠をえらびましょう。'
-    : ![...given, ...found, ...unknown].some((st) => fits(selNode, { st }) && !used.has(st)) ? 'ここに入るものが手元にないようです。条件や図にもどって探しましょう。'
+    : ![...given, ...found, ...unknown].some((st) => fits(selNode, { st }) && !used.has(st)) ? 'ここに入るものが手元にないようです。条件や、図からいえることを探しましょう。'
     : '空きに入ることがらをえらびましょう。';
 
   return (
@@ -233,6 +236,7 @@ export function BuildTree({ problem, notes, onBack }: { problem: Problem; notes:
         />
 
         <section className="work" aria-label="証明の組み立て">
+          {blocks}
           <p className="lead">証明したいことから逆向きに「それをいうには何が必要？」と考えて、証明を組み立てましょう。</p>
           <ProofGraph
             root={root} printed={problem.figureGivens ?? []} sel={status.proven ? null : sel} status={status} lit={lit} onLook={setLooking}
@@ -264,9 +268,9 @@ export function BuildTree({ problem, notes, onBack }: { problem: Problem; notes:
       {!status.proven && (
         <aside className={classes('tray', sel?.part === 'why' ? 'for-why' : 'for-st')} aria-label="ピース">
           <div className="talk">
-            <p role="status">{message || tracer.error || (missing && `それは、まだ集めていません。${missing === 1 ? '条件' : '図'}にもどって探しましょう。`) || nudge?.hint.ask || prompt}</p>
+            <p role="status">{message || tracer.error || (missing && `それは、まだ集めていません。${missing === 'given' ? '問題文や図の条件' : '図からいえること'}を探しましょう。`) || nudge?.hint.ask || prompt}</p>
             <button type="button" className="hint" onClick={askHint}>{nudge?.hint.piece && !nudge.glow ? 'もっとヒント' : 'ヒント'}</button>
-            {missing ? <button type="button" className="glow" onClick={() => onBack(missing)}>{missing === 1 ? '条件を探す' : '図から探す'}</button>
+            {missing ? <button type="button" className="glow" onClick={() => onOpen(missing)}>{missing === 'given' ? '条件を探す' : '図から探す'}</button>
               : <button type="button" disabled={!history.length} onClick={undo}>もどす</button>}
           </div>
           <div className="pieces">
@@ -276,10 +280,10 @@ export function BuildTree({ problem, notes, onBack }: { problem: Problem; notes:
                 <div>{[...given, ...found].map((st) => button({ st }))}</div>
                 {unknown.length > 0 && <h2>まだわかっていないこと</h2>}
                 <div>{unknown.map((st) => button({ st }))}</div>
-                <h2>足りないときは、もどって探す</h2>
+                <h2>足りないときは、探しにいく</h2>
                 <div>
-                  <button type="button" className="piece more" onClick={() => onBack(1)}>条件を探す</button>
-                  <button type="button" className="piece more" onClick={() => onBack(3)}>図から探す</button>
+                  <button type="button" className="piece more" onClick={() => onOpen('given')}>条件を探す</button>
+                  <button type="button" className="piece more" onClick={() => onOpen('figure')}>図から探す</button>
                 </div>
               </div>
             )}

@@ -1,14 +1,13 @@
 import { useState } from 'react';
 import type { TextPart } from '../core/proof';
 import { label } from '../core/statement';
-import type { StepProps } from '../notes';
+import type { CollectProps } from '../notes';
 import { classes } from './classes';
-import { NoteList } from './NoteList';
 import { pickText } from './pickText';
 import { Question } from './Question';
 
-/** ② 条件とは別に、証明したいこと（結論）を見つける */
-export function ReadGoal({ problem, notes, onNotes, onNext, nextName }: StepProps) {
+/** 条件とは別に、証明したいこと（結論）を見つける */
+export function ReadGoal({ problem, notes, onNotes, blocks }: CollectProps) {
   const [message, setMessage] = useState('');
   const [level, setLevel] = useState(0);
 
@@ -30,6 +29,7 @@ export function ReadGoal({ problem, notes, onNotes, onNext, nextName }: StepProp
           : t.sts?.every((s) => notes.given.includes(s)) && 'cond'))}
       />
       <section className="work panel">
+        {blocks}
         <h2 className="title">{notes.goal ? '証明したいことが見つかりました' : 'この問題で、証明したいことは？'}</h2>
         <div className="talk">
           <p role="status">
@@ -39,8 +39,6 @@ export function ReadGoal({ problem, notes, onNotes, onNext, nextName }: StepProp
           </p>
           {!notes.goal && <button type="button" className="hint" onClick={askHint}>{level === 1 ? 'もっとヒント' : 'ヒント'}</button>}
         </div>
-        <NoteList problem={problem} notes={notes} goal />
-        <button type="button" className="go" onClick={onNext}>{nextName}</button>
       </section>
     </main>
   );

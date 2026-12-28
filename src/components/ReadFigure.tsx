@@ -2,17 +2,17 @@ import { useState } from 'react';
 import { finderGroups, isCalculation, nextReading, read, type Finder } from '../core/reading';
 import { reasonName, rule } from '../core/rules';
 import { label } from '../core/statement';
-import type { StepProps } from '../notes';
+import type { CollectProps } from '../notes';
 import { classes } from './classes';
-import { NoteList } from './NoteList';
+import { FoundList } from './NoteList';
 import { Question } from './Question';
 import { PickInput } from './PickInput';
 import { usePick } from './usePick';
 
-interface Props extends StepProps { onConditions: () => void }
+interface Props extends CollectProps { onConditions: () => void }
 
-/** ③ 合同を考える前に、図からいえることを理由つきで集める */
-export function ReadFigure({ problem, notes, onNotes, onNext, nextName, onConditions }: Props) {
+/** 合同を考える前に、図からいえることを理由つきで集める */
+export function ReadFigure({ problem, notes, onNotes, blocks, onConditions }: Props) {
   const [finder, setFinder] = useState<Finder | null>(null);
   const [message, setMessage] = useState('');
   /** 0: なし、1: 問いかけ、2: 見方を光らせる、3: タップする場所を光らせる */
@@ -65,6 +65,7 @@ export function ReadFigure({ problem, notes, onNotes, onNext, nextName, onCondit
     <main className="play">
       <Question problem={problem} notes={notes} marks={[...notes.given, ...notes.found.map((s) => s.st)]} pick={picker.board} />
       <section className="work panel">
+        {blocks}
         <h2 className="title">図からいえることは？</h2>
         <div className="talk">
           <p role="status">{picker.error || message || prompt}</p>
@@ -87,8 +88,7 @@ export function ReadFigure({ problem, notes, onNotes, onNext, nextName, onCondit
             </div>)
           )}
         </div>
-        <NoteList problem={problem} notes={notes} goal />
-        <button type="button" className="go" onClick={onNext}>{nextName}</button>
+        <FoundList notes={notes} />
       </section>
     </main>
   );

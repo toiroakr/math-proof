@@ -5,15 +5,15 @@ export interface Shape { d: string; cls: string; color: string }
 export interface Text { x: number; y: number; t: string; color: string }
 
 const CHALK = ['yellow', 'pink', 'blue', 'lime', 'orange'];
-const PAD = 34;
+/** 点から外側に出る印や数値のための余白と、点の名前のための余白 */
+const PAD = 24;
+const NAME_PAD = 13;
 
 /** 図と印を、SVG に描く形に直す */
 export function drawing(figure: Figure) {
   const at = (c: string) => figure.points[c];
   const [xs, ys] = [0, 1].map((i) => Object.values(figure.points).map((p) => p[i]));
-  const [x0, y0] = [Math.min(...xs) - PAD, Math.min(...ys) - PAD];
-  const box = { x: x0, y: y0, w: Math.max(...xs) + PAD - x0, h: Math.max(...ys) + PAD - y0 };
-  const center: XY = [box.x + box.w / 2, box.y + box.h / 2];
+  const center: XY = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
 
   const unit = ([x, y]: XY): XY => { const d = Math.hypot(x, y) || 1; return [x / d, y / d]; };
   const dir = (a: string, b: string) => unit([at(b)[0] - at(a)[0], at(b)[1] - at(a)[1]]);
@@ -23,6 +23,13 @@ export function drawing(figure: Figure) {
     const d = unit(figure.labelDir?.[c] ?? [p[0] - center[0], p[1] - center[1]]);
     return { c, x: p[0] + d[0] * 17, y: p[1] + d[1] * 17 };
   });
+
+  // 余白は、点の名前と印がちょうど入る大きさにする
+  const lo = (ps: number[], ns: number[]) => Math.min(...ps.map((v) => v - PAD), ...ns.map((v) => v - NAME_PAD));
+  const hi = (ps: number[], ns: number[]) => Math.max(...ps.map((v) => v + PAD), ...ns.map((v) => v + NAME_PAD));
+  const [nx, ny] = [names.map((n) => n.x), names.map((n) => n.y)];
+  const [x0, y0] = [lo(xs, nx), lo(ys, ny)];
+  const box = { x: x0, y: y0, w: hi(xs, nx) - x0, h: hi(ys, ny) - y0 };
 
   /** 辺の等しさ：同じ本数の短い線 */
   function ticks(s: string, n: number): string {

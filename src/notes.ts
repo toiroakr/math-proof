@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { Problem, Solution } from './core/proof';
 
 /**
@@ -12,11 +13,11 @@ export interface Notes {
 
 export const NO_NOTES: Notes = { given: [], goal: false, found: [] };
 
-/** 集める3つの手順に共通の受けわたし。集め残しがあっても、いつでも onNext で進める */
-export interface StepProps {
+/** 集める3つのブロックに共通の受けわたし */
+export interface CollectProps {
   problem: Problem;
   notes: Notes;
   onNotes: (n: Notes) => void;
-  onNext: () => void;
-  nextName: string;
+  /** 作業の上に置く、4つのブロック */
+  blocks: ReactNode;
 }

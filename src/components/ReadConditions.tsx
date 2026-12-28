@@ -2,16 +2,16 @@ import { useState } from 'react';
 import { MARKERS, markerOf, readMark, type Marker } from '../core/marks';
 import { textParts, type TextPart } from '../core/proof';
 import { label } from '../core/statement';
-import type { StepProps } from '../notes';
+import type { CollectProps } from '../notes';
 import { classes } from './classes';
-import { NoteList } from './NoteList';
+import { GivenList } from './NoteList';
 import { pickText } from './pickText';
 import { Question } from './Question';
 import { PickInput } from './PickInput';
 import { usePick } from './usePick';
 
-/** ① 問題文と図の印から、わかっている条件を見つける。集め残しがあっても先へ進める */
-export function ReadConditions({ problem, notes, onNotes, onNext, nextName }: StepProps) {
+/** 問題文と図の印から、わかっている条件を見つける。集め残しがあっても、いつでもほかのブロックへ移れる */
+export function ReadConditions({ problem, notes, onNotes, blocks }: CollectProps) {
   const [message, setMessage] = useState('');
   const [marker, setMarker] = useState<Marker | null>(null);
   /** 1: 言葉で手がかり、2: 場所を光らせる、3: タップする場所を光らせる */
@@ -76,9 +76,10 @@ export function ReadConditions({ problem, notes, onNotes, onNext, nextName }: St
     <main className="play">
       <Question
         problem={problem} marks={notes.given} pick={picker.board}
-        phrase={pickText(pick, (t) => classes(has(t) && 'cond', level === 2 && !!t.sts && t.text === textLeft[0]?.text && 'glow'))}
+        phrase={pickText(pick, (t) => classes(has(t) && 'cond', t.goal && notes.goal && 'goal', level === 2 && !!t.sts && t.text === textLeft[0]?.text && 'glow'))}
       />
       <section className="work panel">
+        {blocks}
         <h2 className="title">わかっている条件は？</h2>
         <div className="talk">
           <p role="status">
@@ -110,8 +111,7 @@ export function ReadConditions({ problem, notes, onNotes, onNext, nextName }: St
             )}
           </div>
         )}
-        <NoteList problem={problem} notes={notes} />
-        <button type="button" className="go" onClick={onNext}>{nextName}</button>
+        <GivenList problem={problem} notes={notes} />
       </section>
     </main>
   );
