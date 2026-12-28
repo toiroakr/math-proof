@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { statementKey } from '../core/figure';
 import { hint, type Hint } from '../core/hint';
 import {
-  clearRule, clearStatement, evaluate, find, givens, openSlots, putRule, putStatement, PLAY_STAGE, start, whyNotCondition,
+  clearRule, clearStatement, evaluate, find, isGiven, openSlots, putRule, putStatement, PLAY_STAGE, start, whyNotCondition,
   walk, whyNotRule, whyNotStatement, type Problem, type ProofNode, type Slot,
 } from '../core/proof';
 import { isReadingRule, unproven } from '../core/reading';
@@ -43,7 +44,7 @@ function nextStep(problem: Problem) {
 }
 
 /** ④ 集めた手札を使って、結論からツリーを組む */
-export function BuildTree({ problem, notes }: { problem: Problem; notes: Notes }) {
+export function BuildTree({ problem, notes, onBack }: { problem: Problem; notes: Notes; onBack: (phase: 1 | 3) => void }) {
   const [root, setRoot] = useState(() => start(problem, PLAY_STAGE));
   const [sel, setSel] = useState<Slot | null>(() => openSlots(root)[0] ?? null);
   const [history, setHistory] = useState<ProofNode[]>([]);
@@ -55,10 +56,15 @@ export function BuildTree({ problem, notes }: { problem: Problem; notes: Notes }
 
   const status = useMemo(() => evaluate(problem, root), [problem, root]);
   const lines = useMemo(() => writeup(problem, root), [problem, root]);
-  const given = useMemo(() => givens(problem), [problem]);
+  // 使えるのは、自分で集めたものだけ
+  const { given } = notes;
   const unknown = useMemo(() => unproven(problem), [problem]);
   const found = notes.found.map((f) => f.st);
   const reasons = [...CONDITIONS, ...problem.rules.filter((id) => !isReadingRule(id) && !CONDITIONS.includes(id))];
+  /** ヒントの答えをまだ集めていないとき、それを探しに戻る手順 */
+  const want = nudge?.glow && nudge.hint.piece && 'st' in nudge.hint.piece ? nudge.hint.piece.st : null;
+  const missing = !want || parse(want).kind === 'cong' || [...given, ...found, ...unknown].some((s) => statementKey(problem.figure, s) === statementKey(problem.figure, want)) ? null
+    : isGiven(problem, want) ? 1 : 3;
   const selNode = sel && find(root, sel.id);
   const errors = [...status.errors];
   const removable = !!selNode && (sel.part === 'st'
@@ -75,6 +81,11 @@ export function BuildTree({ problem, notes }: { problem: Problem; notes: Notes }
   });
 
   useEffect(() => { if (status.proven) markCleared(problem.id, PLAY_STAGE); }, [status.proven, problem.id]);
+
+  // 横に長い手札の外にあっても、ヒントで光ったピースが見えるようにする
+  useEffect(() => {
+    if (nudge?.glow) document.querySelector('.tray .piece.glow')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+  }, [nudge]);
 
   // ピースを置いたら、グラフが見えるところまで動かす
   const placed = useRef(false);
@@ -210,13 +221,14 @@ export function BuildTree({ problem, notes }: { problem: Problem; notes: Notes }
     : sel?.part === 'why' && selNode?.lockKids ? 'そろった3つを見て、どの合同条件が使えるかえらびましょう。'
     : sel?.part === 'why' && selNode?.st && parse(selNode.st).kind === 'cong' ? 'どの合同条件を使って、合同をいいますか？'
     : sel?.part === 'why' ? 'なぜそれがいえるのか、根拠をえらびましょう。'
+    : ![...given, ...found, ...unknown].some((st) => fits(selNode, { st }) && !used.has(st)) ? 'ここに入るものが手元にないようです。条件や図にもどって探しましょう。'
     : '空きに入ることがらをえらびましょう。';
 
   return (
     <>
       <main className={classes('play', drag && 'dragging')}>
         <Question
-          ref={figure} problem={problem} marks={marks} trace={tracer.trace}
+          ref={figure} problem={problem} notes={notes} marks={marks} trace={tracer.trace}
           focus={looking ?? (status.proven || tracer.draft.join('') ? null : selNode?.st)}
         />
 
@@ -252,9 +264,10 @@ export function BuildTree({ problem, notes }: { problem: Problem; notes: Notes }
       {!status.proven && (
         <aside className={classes('tray', sel?.part === 'why' ? 'for-why' : 'for-st')} aria-label="ピース">
           <div className="talk">
-            <p role="status">{message || tracer.error || nudge?.hint.ask || prompt}</p>
+            <p role="status">{message || tracer.error || (missing && `それは、まだ集めていません。${missing === 1 ? '条件' : '図'}にもどって探しましょう。`) || nudge?.hint.ask || prompt}</p>
             <button type="button" className="hint" onClick={askHint}>{nudge?.hint.piece && !nudge.glow ? 'もっとヒント' : 'ヒント'}</button>
-            <button type="button" disabled={!history.length} onClick={undo}>もどす</button>
+            {missing ? <button type="button" className="glow" onClick={() => onBack(missing)}>{missing === 1 ? '条件を探す' : '図から探す'}</button>
+              : <button type="button" disabled={!history.length} onClick={undo}>もどす</button>}
           </div>
           <div className="pieces">
             {tracing ? <TraceInput tracer={tracer} figure={problem.figure} /> : (
@@ -263,6 +276,11 @@ export function BuildTree({ problem, notes }: { problem: Problem; notes: Notes }
                 <div>{[...given, ...found].map((st) => button({ st }))}</div>
                 {unknown.length > 0 && <h2>まだわかっていないこと</h2>}
                 <div>{unknown.map((st) => button({ st }))}</div>
+                <h2>足りないときは、もどって探す</h2>
+                <div>
+                  <button type="button" className="piece more" onClick={() => onBack(1)}>条件を探す</button>
+                  <button type="button" className="piece more" onClick={() => onBack(3)}>図から探す</button>
+                </div>
               </div>
             )}
             <div className="reasons">

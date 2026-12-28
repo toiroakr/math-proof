@@ -75,15 +75,15 @@ function toStatement(p: Problem, f: Finder, [a, b = a]: string[]): string {
   return [...p.pieces, ...readingSteps(p).map((s) => s.st)].find(sameAs(p, st)) ?? st;
 }
 
-/** 条件と、これまでに見つけたことから、それがいえるかを確かめる */
-export function read(p: Problem, found: Solution[], f: Finder, items: string[]): { found: Solution } | { error: string } {
+/** 集めた条件（given）と、これまでに見つけたことから、それがいえるかを確かめる */
+export function read(p: Problem, found: Solution[], f: Finder, items: string[], given = givens(p)): { found: Solution } | { error: string } {
   const st = toStatement(p, f, items);
   if (sameAs(p, st)(p.solution.st)) return { error: 'それは、これから証明することです。ここではまだ使えません。' };
   if (found.some((s) => sameAs(p, st)(s.st))) return { error: 'それは、もう見つけています。' };
   if (f.count === 1 && f.rule !== 'angleSum' && trianglesWith(p.figure, f.shape, items[0]) < 2) {
     return { error: `これは、2つの三角形の両方に入っている${f.shape === 'seg' ? '辺' : '角'}ではありません。` };
   }
-  const known = [...givens(p).map((g) => S(g, 'given')), ...found];
+  const known = [...given.map((g) => S(g, 'given')), ...found];
   const tuples = rule(f.rule).premises.reduce<Solution[][]>(
     (ts, kind) => ts.flatMap((t) => known.filter((k) => fits(k.st, kind)).map((k) => [...t, k])), [[]]);
   const errors = new Set<string>();
@@ -111,10 +111,11 @@ export function howToRead(p: Problem, st: string, r: RuleId): { finder: Finder; 
   return { finder, items: finder.count === 1 || s.kind === 'deg' ? [s.a] : [s.a, s.b] };
 }
 
-/** 次に見つけるとよいこと。そろっていれば null */
-export function nextReading(p: Problem, found: Solution[]) {
-  const s = readingSteps(p).find((x) => !found.some((y) => sameAs(p, x.st)(y.st)));
-  return s ? howToRead(p, s.st, s.rule) : null;
+/** 次に見つけるとよいこと。そろっていれば null、先に条件を集めないといえないときは 'conditions' */
+export function nextReading(p: Problem, found: Solution[], given = givens(p)) {
+  const rest = readingSteps(p).filter((x) => !found.some((y) => sameAs(p, x.st)(y.st))).map((s) => howToRead(p, s.st, s.rule)!);
+  if (!rest.length) return null;
+  return rest.find((h) => 'found' in read(p, found, h.finder, h.items, given)) ?? ('conditions' as const);
 }
 
 /** 合同を使わなくてもいえるピースを、すべて見つけたもの */

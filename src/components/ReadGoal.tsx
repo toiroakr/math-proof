@@ -1,16 +1,14 @@
 import { useState } from 'react';
-import type { Problem, TextPart } from '../core/proof';
+import type { TextPart } from '../core/proof';
 import { label } from '../core/statement';
-import type { Notes } from '../notes';
+import type { StepProps } from '../notes';
 import { classes } from './classes';
 import { NoteList } from './NoteList';
 import { pickText } from './pickText';
 import { Question } from './Question';
 
-interface Props { problem: Problem; notes: Notes; onNotes: (n: Notes) => void; onNext: () => void }
-
 /** ② 条件とは別に、証明したいこと（結論）を見つける */
-export function ReadGoal({ problem, notes, onNotes, onNext }: Props) {
+export function ReadGoal({ problem, notes, onNotes, onNext, nextName }: StepProps) {
   const [message, setMessage] = useState('');
   const [level, setLevel] = useState(0);
 
@@ -18,7 +16,7 @@ export function ReadGoal({ problem, notes, onNotes, onNext }: Props) {
     if (notes.goal) return;
     setLevel(0);
     if (t.goal) { setMessage(''); onNotes({ ...notes, goal: true }); }
-    else if (t.sts) setMessage(`「${t.text}」は、もうわかっている条件です。これから証明することを探しましょう。`);
+    else if (t.sts) setMessage(`「${t.text}」は、わかっている条件のほうです。これから証明することを探しましょう。`);
     else setMessage(`「${t.text}」は、証明することではありません。`);
   };
   const askHint = () => { setMessage(''); setLevel(Math.min(2, level + 1)); };
@@ -29,7 +27,7 @@ export function ReadGoal({ problem, notes, onNotes, onNext }: Props) {
         problem={problem} marks={notes.given}
         phrase={pickText(pick, (t) => (t.goal
           ? classes(notes.goal && 'goal', level === 2 && 'glow')
-          : t.sts && 'cond'))}
+          : t.sts?.every((s) => notes.given.includes(s)) && 'cond'))}
       />
       <section className="work panel">
         <h2 className="title">{notes.goal ? '証明したいことが見つかりました' : 'この問題で、証明したいことは？'}</h2>
@@ -41,8 +39,8 @@ export function ReadGoal({ problem, notes, onNotes, onNext }: Props) {
           </p>
           {!notes.goal && <button type="button" className="hint" onClick={askHint}>{level === 1 ? 'もっとヒント' : 'ヒント'}</button>}
         </div>
-        {notes.goal && <button type="button" className="go" onClick={onNext}>次へ：図を読む</button>}
         <NoteList problem={problem} notes={notes} goal />
+        <button type="button" className="go" onClick={onNext}>{nextName}</button>
       </section>
     </main>
   );

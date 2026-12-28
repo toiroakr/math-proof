@@ -49,6 +49,7 @@ function traceable(f: Figure): string[] {
 function readByHints(p: Problem): Solution[] {
   const found: Solution[] = [];
   for (let h = nextReading(p, found); h; h = nextReading(p, found)) {
+    if (h === 'conditions') throw new Error(`${p.id}: 条件がそろっているのに進めない`);
     const r = read(p, found, h.finder, h.items);
     if ('error' in r) throw new Error(`${p.id} ${h.finder.name}: ${r.error}`);
     found.push(r.found);
@@ -278,6 +279,14 @@ expect(readingSteps(p).slice(1).every((x) => x.rule === 'sameValue')).toBe(true)
     expect(pickAt(byId('two-congruences').figure, 'seg', [120, 50], 1)).toEqual(['AE', 'AC']);
     expect(pickAt(byId('kite').figure, 'ang', [105, 25], 1)).toEqual(['BAC', 'BAD']);
     expect(pickAt(byId('kite').figure, 'seg', [-60, 0], 1)).toEqual([]);
+  });
+  it('集めていない条件は、図を読むときに使えない', () => {
+    const p = byId('parallel');
+    expect(read(p, [], by('alternate'), ['OAB', 'ODC'], [])).toHaveProperty('error');
+    expect(read(p, [], by('alternate'), ['OAB', 'ODC'], ['AB∥CD'])).toHaveProperty('found');
+    expect(nextReading(p, [], [])).toBe('conditions');
+    // 条件がいらないことは、条件を集める前でもいえる
+    expect(nextReading(cross, [], [])).toMatchObject({ finder: { rule: 'vertical' } });
   });
   it('図の印は、意味と場所の両方が合ったときだけ条件になる', () => {
     for (const p of PROBLEMS) {

@@ -1,24 +1,26 @@
 import { useState } from 'react';
-import type { Problem } from '../core/proof';
 import { finderGroups, isCalculation, nextReading, read, type Finder } from '../core/reading';
 import { reasonName, rule } from '../core/rules';
 import { label } from '../core/statement';
-import type { Notes } from '../notes';
+import type { StepProps } from '../notes';
 import { classes } from './classes';
 import { NoteList } from './NoteList';
 import { Question } from './Question';
 import { PickInput } from './PickInput';
 import { usePick } from './usePick';
 
-interface Props { problem: Problem; notes: Notes; onNotes: (n: Notes) => void; onNext: () => void }
+interface Props extends StepProps { onConditions: () => void }
 
 /** ③ 合同を考える前に、図からいえることを理由つきで集める */
-export function ReadFigure({ problem, notes, onNotes, onNext }: Props) {
+export function ReadFigure({ problem, notes, onNotes, onNext, nextName, onConditions }: Props) {
   const [finder, setFinder] = useState<Finder | null>(null);
   const [message, setMessage] = useState('');
   /** 0: なし、1: 問いかけ、2: 見方を光らせる、3: タップする場所を光らせる */
   const [level, setLevel] = useState(0);
-  const next = nextReading(problem, notes.found);
+  const reading = nextReading(problem, notes.found, notes.given);
+  /** 図からいえることが残っているのに、条件が足りなくて進めない */
+  const stuck = reading === 'conditions';
+  const next = stuck ? null : reading;
 
   const choose = (f: Finder | null) => {
     setFinder(f);
@@ -32,7 +34,7 @@ export function ReadFigure({ problem, notes, onNotes, onNext }: Props) {
     problem.figure, finder, level === 3 && next && finder?.id === next.finder.id ? next.items : null,
     () => setMessage(''),
     (items) => {
-      const r = read(problem, notes.found, finder!, items);
+      const r = read(problem, notes.found, finder!, items, notes.given);
       if ('error' in r) { setMessage(r.error); return; }
       onNotes({ ...notes, found: [...notes.found, r.found] });
       setMessage(`${isCalculation(r.found.rule) ? '求められました！' : '見つけました！'} ${label(r.found.st)}（${reasonName(r.found.rule, r.found.st)}）`);
@@ -43,7 +45,11 @@ export function ReadFigure({ problem, notes, onNotes, onNext }: Props) {
   );
 
   const askHint = () => {
-    if (!next) return;
+    if (!next) {
+      setLevel(1);
+      setMessage(stuck ? 'いま集めた条件だけでは、これ以上はいえません。条件を読み直してみましょう。' : '証明に使うことは、もう見つかっています。');
+      return;
+    }
     setMessage('');
     if (finder) {
       // 答えの途中まで合っているときは、選んだものを残す
@@ -53,20 +59,19 @@ export function ReadFigure({ problem, notes, onNotes, onNext }: Props) {
 
   const prompt = finder ? finder.ask
     : level && next ? (level === 1 ? rule(next.finder.rule).ask : `「${next.finder.name}」で探してみましょう。`)
-    : next ? '合同を考える前に、図からいえることを集めます。何を探しますか？'
-    : '証明に使うことが、すべて見つかりました。';
+    : '合同を考える前に、図からいえることを集めます。何を探しますか？';
 
   return (
     <main className="play">
-      <Question problem={problem} marks={[...notes.given, ...notes.found.map((s) => s.st)]} pick={picker.board} />
+      <Question problem={problem} notes={notes} marks={[...notes.given, ...notes.found.map((s) => s.st)]} pick={picker.board} />
       <section className="work panel">
-        <h2 className="title">{next ? '図からいえることは？' : '図から読み取れました'}</h2>
+        <h2 className="title">図からいえることは？</h2>
         <div className="talk">
           <p role="status">{picker.error || message || prompt}</p>
-          {next && <button type="button" className="hint" onClick={askHint}>ヒント</button>}
+          <button type="button" className="hint" onClick={askHint}>ヒント</button>
+          {stuck && level > 0 && <button type="button" className="glow" onClick={onConditions}>条件を読み直す</button>}
           {finder && <button type="button" onClick={() => choose(null)}>探し方をかえる</button>}
         </div>
-        {!next && <button type="button" className="go" onClick={onNext}>次へ：証明を組み立てる</button>}
         <div className="pieces">
           {finder ? <PickInput picker={picker} /> : (
             finderGroups(problem).map((g) => <div key={g.title}>
@@ -83,6 +88,7 @@ export function ReadFigure({ problem, notes, onNotes, onNext }: Props) {
           )}
         </div>
         <NoteList problem={problem} notes={notes} goal />
+        <button type="button" className="go" onClick={onNext}>{nextName}</button>
       </section>
     </main>
   );

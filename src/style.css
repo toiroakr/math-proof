@@ -124,7 +124,7 @@ button { -webkit-tap-highlight-color: transparent; font: inherit; color: inherit
 .panel .talk { margin-bottom: 12px; }
 .panel .talk p { font-size: 17px; }
 .panel .pieces { display: block; max-height: none; padding: 0; }
-.go { display: block; width: 100%; max-width: 420px; min-height: 52px; margin: 0 0 14px; border: 0; border-radius: 10px; background: var(--action); color: var(--on-action); font-size: 17px; font-weight: 700; }
+.go { display: block; width: 100%; max-width: 420px; min-height: 52px; margin: 18px 0 4px; border: 0; border-radius: 10px; background: var(--action); color: var(--on-action); font-size: 17px; font-weight: 700; }
 .panel .title { font-size: 22px; font-weight: 900; line-height: 1.3; color: var(--ink); margin-bottom: 4px; }
 .notes { border-top: 2px solid var(--rule); margin-top: 16px; padding-top: 12px; display: grid; gap: 14px; }
 .notes li { display: flex; flex-wrap: wrap; gap: 0 12px; padding: 3px 0; }
@@ -158,6 +158,7 @@ button { -webkit-tap-highlight-color: transparent; font: inherit; color: inherit
 .built button { min-height: 48px; min-width: 104px; color: inherit; font-weight: 700; }
 .built small { font-size: 14px; font-weight: 400; letter-spacing: 0; color: var(--sub); }
 .others { align-items: center; font-size: 14px; color: var(--sub); }
+.piece.more { background: none; border: 2px dashed var(--action); font-weight: 700; }
 .erase { background: none; border-color: var(--rule); font-size: 15px; }
 .piece.point { min-width: 44px; background: none; border-color: var(--rule); font-weight: 700; }
 
@@ -171,6 +172,7 @@ button { -webkit-tap-highlight-color: transparent; font: inherit; color: inherit
 .talk p { flex: 1 1 240px; font-weight: 700; line-height: 1.45; }
 .talk button { background: none; border: 2px solid var(--action); border-radius: 10px; min-height: 40px; padding: 0 12px; font-size: 14px; font-weight: 700; }
 .talk .hint { background: var(--action); color: var(--on-action); }
+.talk .glow { box-shadow: 0 0 0 4px var(--fact-edge); }
 .talk button:disabled { opacity: .4; cursor: default; }
 .pieces { display: grid; gap: 8px 28px; max-height: 34vh; overflow-y: auto; padding: 4px; }
 .pieces div > div { display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0 8px; }

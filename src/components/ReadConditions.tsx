@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { MARKERS, markerOf, readMark, type Marker } from '../core/marks';
-import { textParts, type Problem, type TextPart } from '../core/proof';
+import { textParts, type TextPart } from '../core/proof';
 import { label } from '../core/statement';
-import type { Notes } from '../notes';
+import type { StepProps } from '../notes';
 import { classes } from './classes';
 import { NoteList } from './NoteList';
 import { pickText } from './pickText';
@@ -10,10 +10,8 @@ import { Question } from './Question';
 import { PickInput } from './PickInput';
 import { usePick } from './usePick';
 
-interface Props { problem: Problem; notes: Notes; onNotes: (n: Notes) => void; onNext: () => void }
-
-/** ① 問題文と図の印から、わかっている条件をすべて見つける */
-export function ReadConditions({ problem, notes, onNotes, onNext }: Props) {
+/** ① 問題文と図の印から、わかっている条件を見つける。集め残しがあっても先へ進める */
+export function ReadConditions({ problem, notes, onNotes, onNext, nextName }: StepProps) {
   const [message, setMessage] = useState('');
   const [marker, setMarker] = useState<Marker | null>(null);
   /** 1: 言葉で手がかり、2: 場所を光らせる、3: タップする場所を光らせる */
@@ -29,7 +27,7 @@ export function ReadConditions({ problem, notes, onNotes, onNext }: Props) {
 
   const add = (sts: string[]) => {
     onNotes({ ...notes, given: [...notes.given, ...sts] });
-    setMessage(left > 1 ? `見つけました！ ${sts.map(label).join('、')}　ほかの条件も探しましょう。` : '');
+    setMessage(`見つけました！ ${sts.map(label).join('、')}`);
     setLevel(0);
   };
 
@@ -53,7 +51,6 @@ export function ReadConditions({ problem, notes, onNotes, onNext }: Props) {
 
   const pick = (t: TextPart) => {
     setLevel(0);
-    if (!left) return;
     if (t.goal) setMessage(`「${t.text}」は、これから証明することです。わかっている条件ではありません。`);
     else if (!t.sts && onFigure.length && /印|等しい/.test(t.text)) setMessage('どこが等しいかは、図の印を見るとわかります。下から「図の印の読み方」をえらびましょう。');
     else if (!t.sts) setMessage(`「${t.text}」だけでは、条件になりません。等しい、平行、中点など、何かがいえるところを探しましょう。`);
@@ -62,6 +59,7 @@ export function ReadConditions({ problem, notes, onNotes, onNext }: Props) {
   };
 
   const askHint = () => {
+    if (!left) { setMessage('この問題の条件は、もう全部見つけています。'); return; }
     setMessage('');
     if (marker && mark) {
       if (marker === mark.marker) { if (level < 3 && !picker.onTrack(mark.items)) picker.clear(); setLevel(3); } else { setMarker(null); picker.clear(); setLevel(2); }
@@ -69,10 +67,8 @@ export function ReadConditions({ problem, notes, onNotes, onNext }: Props) {
   };
 
   const prompt = marker ? marker.ask
-    : left ? (onFigure.length
-      ? '問題文か図から、条件をすべて集めましょう。問題文は、書いてあるところをタップします。'
-      : '問題文の、条件が書いてあるところをタップしましょう。')
-    : `${notes.given.length}つの条件は、証明の中で理由なしに使えます。`;
+    : onFigure.length ? '問題文か図から、条件を集めましょう。問題文は、書いてあるところをタップします。'
+    : '問題文の、条件が書いてあるところをタップしましょう。';
   const clue = textLeft.length ? '「＝」や「∥」のほかに、「中点」「二等分線」「垂線」「正三角形」のような言葉も条件になります。'
     : level === 1 ? '図の中に、まだ読んでいない白い印や数値があります。' : `図に「${mark?.marker.name}」があります。`;
 
@@ -83,12 +79,12 @@ export function ReadConditions({ problem, notes, onNotes, onNext }: Props) {
         phrase={pickText(pick, (t) => classes(has(t) && 'cond', level === 2 && !!t.sts && t.text === textLeft[0]?.text && 'glow'))}
       />
       <section className="work panel">
-        <h2 className="title">{left ? 'わかっている条件は？' : '条件がすべてそろいました'}</h2>
+        <h2 className="title">わかっている条件は？</h2>
         <div className="talk">
           <p role="status">
-            {picker.error || message || (level && !marker ? clue : prompt)}
+            {picker.error || message || (level && left && !marker ? clue : prompt)}
           </p>
-          {left > 0 && <button type="button" className="hint" onClick={askHint}>{level === 1 ? 'もっとヒント' : 'ヒント'}</button>}
+          <button type="button" className="hint" onClick={askHint}>{level === 1 ? 'もっとヒント' : 'ヒント'}</button>
           {marker && <button type="button" onClick={() => choose(null)}>読み方をかえる</button>}
         </div>
         {!notes.given.length && !onFigure.length && (
@@ -97,8 +93,7 @@ export function ReadConditions({ problem, notes, onNotes, onNext }: Props) {
             <span>△PQRで、<mark>PQ=PR<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11V4.5a1.5 1.5 0 0 1 3 0V10l5.6 1.2a2 2 0 0 1 1.6 2.3L18.3 19a3 3 0 0 1-3 2.5h-3.6a3 3 0 0 1-2.4-1.2L5.5 15.2a1.5 1.5 0 0 1 2.3-1.9L9 14.5z" /></svg></mark>のとき…</span>
           </p>
         )}
-        {!left && <button type="button" className="go" onClick={onNext}>次へ：証明したいことを見つける</button>}
-        {onFigure.length > 0 && left > 0 && (
+        {onFigure.length > 0 && (
           <div className="pieces">
             {marker ? <PickInput picker={picker} /> : (
               <div>
@@ -116,6 +111,7 @@ export function ReadConditions({ problem, notes, onNotes, onNext }: Props) {
           </div>
         )}
         <NoteList problem={problem} notes={notes} />
+        <button type="button" className="go" onClick={onNext}>{nextName}</button>
       </section>
     </main>
   );
