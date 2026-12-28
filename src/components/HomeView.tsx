@@ -9,7 +9,7 @@ export function HomeView() {
   return (
     <>
       <header className="top">
-        <h1>証明ツリーパズル</h1>
+        <h1>証明パズル</h1>
         <p>「これを証明するには、何がいえればいい？」と逆向きにたどって、問題文の条件までつなげるパズルです。つながると、証明文ができあがります。</p>
       </header>
       <main className="home">

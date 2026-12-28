@@ -1,4 +1,4 @@
-# 証明ツリーパズル（math-proof）
+# 証明パズル（math-proof）
 
 [Demo](https://toiroakr.github.io/math-proof/)
 
