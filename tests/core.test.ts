@@ -109,6 +109,9 @@ describe.each(PROBLEMS.map((p) => [p.id, p] as const))('問題 %s', (_, p) => {
     expect([...r.errors.values()]).toEqual([]);
     expect(r.proven).toBe(true);
     expect(writeup(p, root).map((l) => l.text).join('')).not.toContain('＿');
+    // 証明文とパズルは、どのノードも残さず対応する
+    const inText = new Set(writeup(p, root).flatMap((l) => l.parts.flatMap((t) => t.keys ?? [])));
+    expect([...inText].sort()).toEqual(layout(root).nodes.map((n) => n.key).sort());
   });
 
   it('グラフのノードは重ならず、エッジは下向きにつながる', () => {

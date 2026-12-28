@@ -73,10 +73,19 @@ button { -webkit-tap-highlight-color: transparent; font: inherit; color: inherit
 .phrase.glow { box-shadow: 0 0 0 3px var(--action); border-radius: 4px; }
 .question .blackboard { border-radius: 10px; height: clamp(200px, 32vh, 330px); padding: 6px; }
 .lead { color: var(--sub); font-size: 15px; margin-bottom: 10px; }
-.answer { border-top: 2px solid var(--rule); padding-top: 14px; }
+.answer { margin-top: 16px; border-top: 2px solid var(--rule); padding-top: 10px; }
+.answer header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.answer button { min-height: 44px; border: 2px solid var(--action); border-radius: 10px; background: none; padding: 0 14px; font-size: 14px; font-weight: 700; }
+.answer .tip { color: var(--sub); font-size: 14px; margin: 4px 0; }
 .answer b { flex: none; }
-.answer h2 { margin-bottom: 6px; }
-.answer p { display: flex; gap: 12px; justify-content: space-between; max-width: 34em; line-height: 1.85; }
+.lines p { display: flex; gap: 12px; justify-content: space-between; max-width: 34em; line-height: 2; }
+.lines.busy { pointer-events: none; }
+.lines [data-keys] { cursor: pointer; border-radius: 5px; padding: 3px 1px; -webkit-tap-highlight-color: transparent; }
+.lines .st.lit { background: var(--fact); box-shadow: 0 0 0 2px var(--fact-edge); }
+.lines .why.lit { background: var(--why); box-shadow: 0 0 0 2px var(--why-edge); }
+.node.faint { opacity: .35; }
+.node.lit { box-shadow: 0 0 0 5px var(--action); z-index: 1; }
+.node.flying { left: 0; top: 0; z-index: 20; pointer-events: none; opacity: 1; margin: 0; }
 
 /* 証明のグラフ：ことがら（丸い黄色）と根拠（角ばった青）を矢印でつなぐ */
 .graph { position: relative; }

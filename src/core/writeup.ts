@@ -3,12 +3,14 @@ import type { Problem, ProofNode } from './proof';
 import { rule } from './rules';
 import { label, parse } from './statement';
 
-export interface Line { text: string; no?: number }
+/** 証明文の一部。keys は、対応するグラフのノード（layout の key と同じ書き方） */
+export interface Part { text: string; keys?: string[] }
+export interface Line { text: string; parts: Part[]; no?: number }
 
 const BLANK = '＿＿＿';
 export const circled = (n: number) => String.fromCodePoint(0x245f + n);
-const show = (n: ProofNode) => (n.st ? label(n.st) : BLANK);
 const isCong = (n: ProofNode) => n.kind === 'cong' || (!!n.st && parse(n.st).kind === 'cong');
+const join = <T>(xs: T[], sep: T): T[] => xs.flatMap((x, i) => (i ? [sep, x] : [x]));
 
 /** ツリーを、答案の書き方の文章にする。未完成の部分は空欄になる */
 export function writeup(problem: Problem, root: ProofNode): Line[] {
@@ -17,6 +19,20 @@ export function writeup(problem: Problem, root: ProofNode): Line[] {
   let count = 0;
   const keyOf = (n: ProofNode) => (n.st ? statementKey(problem.figure, n.st) : `blank ${n.id}`);
 
+  // 同じことがらは1回しか書かないので、対応するノードが2つ以上になることがある
+  const same = new Map<string, ProofNode[]>();
+  const collect = (n: ProofNode): void => { same.set(keyOf(n), [...(same.get(keyOf(n)) ?? []), n]); n.kids.forEach(collect); };
+  collect(root);
+  const twins = (n: ProofNode) => same.get(keyOf(n))!;
+  const fact = (n: ProofNode, text = n.st ? label(n.st) : BLANK): Part => ({ text, keys: twins(n).map((m) => `${m.id}:st`) });
+  const reason = (n: ProofNode, text: string): Part => ({ text, keys: twins(n).filter((m) => m.rule === n.rule).map((m) => `${m.id}:why`) });
+
+  const push = (parts: Part[]): Line => {
+    const line: Line = { text: parts.map((p) => p.text).join(''), parts };
+    lines.push(line);
+    return line;
+  };
+
   const emit = (n: ProofNode, numbered: boolean): Line => {
     const key = keyOf(n);
     let line = written.get(key);
@@ -24,8 +40,7 @@ export function writeup(problem: Problem, root: ProofNode): Line[] {
       if (isCong(n)) line = emitCong(n);
       else {
         n.kids.filter((k) => k.rule !== 'given').forEach((k) => emit(k, false));
-        line = { text: sentence(n) };
-        lines.push(line);
+        line = push(sentence(n));
       }
       written.set(key, line);
     }
@@ -33,17 +48,17 @@ export function writeup(problem: Problem, root: ProofNode): Line[] {
     return line;
   };
 
-  const sentence = (n: ProofNode): string => {
-    if (!n.rule) return `${BLANK}から、${show(n)}`;
-    if (n.rule === 'given') return `仮定より、${show(n)}`;
+  const sentence = (n: ProofNode): Part[] => {
+    if (!n.rule) return [{ text: `${BLANK}から、` }, fact(n)];
+    if (n.rule === 'given') return [{ text: '仮定より、' }, fact(n)];
     const facts = n.kids.filter((k) => !isCong(k));
-    const from = facts.map(show).join('、');
+    const from = join(facts.map((k) => fact(k)), { text: '、' });
     // 「MはBCの中点」のように文になっている仮定は「より」でつなげない
     const isPhrase = facts.some((k) => ['mid', 'bis', 'equi'].includes(k.kind));
-    const because = rule(n.rule).because;
-    if (!from) return `${because}から、${show(n)}`;
-    if (isPhrase) return `${from}${because ? `で、${because}から` : 'だから'}、${show(n)}`;
-    return `${from}より、${because ? `${because}から、` : ''}${show(n)}`;
+    const { because } = rule(n.rule);
+    if (!from.length) return [reason(n, because), { text: 'から、' }, fact(n)];
+    if (!because) return [...from, reason(n, isPhrase ? 'だから' : 'より'), { text: '、' }, fact(n)];
+    return [...from, { text: isPhrase ? 'で、' : 'より、' }, reason(n, because), { text: 'から、' }, fact(n)];
   };
 
   const emitCong = (n: ProofNode): Line => {
@@ -51,13 +66,15 @@ export function writeup(problem: Problem, root: ProofNode): Line[] {
     const inner = (k: ProofNode): void => { if (isCong(k)) emit(k, false); else k.kids.forEach(inner); };
     n.kids.forEach(inner);
     const c = n.st ? parse(n.st) : null;
-    lines.push({ text: c?.kind === 'cong' ? `△${c.a}と△${c.b}で、` : `${BLANK}と${BLANK}で、` });
-    const nos = n.kids.map((k) => emit(k, true).no!).sort((a, b) => a - b);
-    const why = n.rule ? `${rule(n.rule).because}から、` : `${BLANK}から、`;
-    lines.push({ text: `${nos.length ? `${nos.map(circled).join('、')}より、` : ''}${why}` });
-    const line: Line = { text: show(n) };
-    lines.push(line);
-    return line;
+    push([fact(n, c?.kind === 'cong' ? `△${c.a}と△${c.b}` : `${BLANK}と${BLANK}`), { text: 'で、' }]);
+    const nos = n.kids.map((k) => ({ no: emit(k, true).no!, k })).sort((a, b) => a.no - b.no);
+    push([
+      ...join(nos.map(({ no, k }) => fact(k, circled(no))), { text: '、' }),
+      { text: nos.length ? 'より、' : '' },
+      n.rule ? reason(n, rule(n.rule).because) : { text: BLANK },
+      { text: 'から、' },
+    ]);
+    return push([fact(n)]);
   };
 
   emit(root, false);

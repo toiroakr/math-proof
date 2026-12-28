@@ -7,12 +7,13 @@ import {
 import { isReadingRule, unproven } from '../core/reading';
 import { rule, type RuleId } from '../core/rules';
 import { label, parse } from '../core/statement';
-import { circled, writeup } from '../core/writeup';
+import { writeup } from '../core/writeup';
 import { PROBLEMS } from '../problems';
 import type { Notes } from '../notes';
 import { markCleared } from '../progress';
 import { classes } from './classes';
 import { ProofGraph } from './ProofGraph';
+import { ProofText } from './ProofText';
 import { Question } from './Question';
 import { TraceInput } from './TraceInput';
 import { useDrag } from './useDrag';
@@ -47,6 +48,8 @@ export function BuildTree({ problem, notes }: { problem: Problem; notes: Notes }
   const [sel, setSel] = useState<Slot | null>(() => openSlots(root)[0] ?? null);
   const [history, setHistory] = useState<ProofNode[]>([]);
   const [message, setMessage] = useState('');
+  /** 完成したあと、証明文とパズルの対応を見せるために光らせるノード */
+  const [lit, setLit] = useState<string[]>([]);
   const [looking, setLooking] = useState<string | null>(null);
   const [nudge, setNudge] = useState<{ hint: Hint; glow: boolean } | null>(null);
 
@@ -89,7 +92,15 @@ export function BuildTree({ problem, notes }: { problem: Problem; notes: Notes }
     setMessage('');
     setNudge(null);
     setLooking(null);
+    setLit([]);
     tracer.clear();
+  }
+
+  /** 対応する部分を光らせ、画面の外にあれば見えるところまで動かす */
+  function light(keys: string[], target = '.graph .lit'): void {
+    setLit(keys);
+    setLooking(keys.length ? find(root, parseInt(keys[0], 10))?.st ?? null : null);
+    if (keys.length) requestAnimationFrame(() => document.querySelector(target)?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' }));
   }
 
   /** core の操作はツリーを直接書きかえるので、複製に対して行う */
@@ -212,8 +223,12 @@ export function BuildTree({ problem, notes }: { problem: Problem; notes: Notes }
         <section className="work" aria-label="証明の組み立て">
           <p className="lead">証明したいことから逆向きに「それをいうには何が必要？」と考えて、証明を組み立てましょう。</p>
           <ProofGraph
-            root={root} printed={problem.figureGivens ?? []} sel={sel} status={status} onLook={setLooking}
-            onSelect={(slot) => { setSel(slot); setLooking(null); setMessage(''); tracer.clear(); }}
+            root={root} printed={problem.figureGivens ?? []} sel={status.proven ? null : sel} status={status} lit={lit} onLook={setLooking}
+            onSelect={(slot) => {
+              const key = `${slot.id}:${slot.part}`;
+              if (status.proven) { light(lit.includes(key) ? [] : [key], '.answer .lit'); return; }
+              setSel(slot); setLooking(null); setMessage(''); tracer.clear();
+            }}
           >
             <button type="button" disabled={!history.length} onClick={reset}>証明を消す</button>
             {removable && <button type="button" onClick={remove}>はずす</button>}
@@ -223,6 +238,7 @@ export function BuildTree({ problem, notes }: { problem: Problem; notes: Notes }
               {errors.map(([id, msg]) => <li key={id}><b>{label(find(root, id)!.st!)}</b>：{msg}</li>)}
             </ul>
           )}
+          {status.proven && <ProofText lines={lines} lit={lit} onLight={light} />}
           {status.proven && (
             <div className="clear" role="status">
               <strong>証明完成！</strong>
@@ -230,11 +246,6 @@ export function BuildTree({ problem, notes }: { problem: Problem; notes: Notes }
               <a className="primary" href={next.href}>{next.text}</a>
             </div>
           )}
-        </section>
-
-        <section className="answer" aria-label="証明文">
-          <h2>証明文</h2>
-          {lines.map((l, i) => <p key={i}><span>{l.text}</span>{l.no && <b>…{circled(l.no)}</b>}</p>)}
         </section>
       </main>
 

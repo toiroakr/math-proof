@@ -9,6 +9,8 @@ interface Props {
   printed: string[];
   sel: Slot | null;
   status: Status;
+  /** 証明文と対応させて光らせるノード */
+  lit: string[];
   onSelect: (slot: Slot) => void;
   onLook: (st: string | null) => void;
   /** 拡大・縮小の横に並べるボタン */
@@ -19,7 +21,7 @@ interface Props {
 const READABLE = 0.88;
 const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
 
-export function ProofGraph({ root, printed, sel, status, onSelect, onLook, children }: Props) {
+export function ProofGraph({ root, printed, sel, status, lit, onSelect, onLook, children }: Props) {
   const graph = useMemo(() => layout(root), [root]);
   const view = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 800, h: 480 });
@@ -84,7 +86,7 @@ export function ProofGraph({ root, printed, sel, status, onSelect, onLook, child
             </svg>
             {graph.nodes.map(({ key, part, node, text, x, y, w, h }) => (
               <button
-                key={key} type="button" data-slot={key} aria-pressed={key === picked}
+                key={key} type="button" data-slot={key} aria-pressed={key === picked || lit.includes(key)}
                 className={classes(
                   'node', part,
                   !(part === 'st' ? node.st : node.rule) && 'empty',
@@ -92,6 +94,7 @@ export function ProofGraph({ root, printed, sel, status, onSelect, onLook, child
                   status.done.has(node.id) && 'done',
                   part === 'st' && status.errors.has(node.id) && 'bad',
                   key === picked && 'picked',
+                  lit.length > 0 && (lit.includes(key) ? 'lit' : 'faint'),
                 )}
                 style={{ left: x, top: y, width: w, height: h }}
                 onClick={() => onSelect({ id: node.id, part })}
