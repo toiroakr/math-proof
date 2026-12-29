@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react';
-import { layout } from '../core/layout';
+import { layout, type GraphNode } from '../core/layout';
 import type { ProofNode, Slot, Status } from '../core/proof';
 import { classes } from './classes';
 
@@ -72,13 +72,36 @@ export function ProofGraph({ root, printed, sel, status, lit, onSelect, onLook, 
 
   const step = (by: number) => setZoom(clamp(scale * by, 0.3, 1.6));
 
+  const nodeButton = ({ key, part, node, text, group, x, y, w, h }: GraphNode) => (
+    <button
+      key={key} type="button" data-slot={key} aria-pressed={key === picked || lit.includes(key)}
+      className={classes(
+        'node', part, group && 'group',
+        !(part === 'st' ? node.st : node.rule) && 'empty',
+        node.kind === 'goal' && 'goal',
+        status.done.has(node.id) && 'done',
+        part === 'st' && status.errors.has(node.id) && 'bad',
+        key === picked && 'picked',
+        lit.length > 0 && (lit.includes(key) ? 'lit' : 'faint'),
+      )}
+      style={{ left: x, top: y, width: w, height: h }}
+      onClick={() => onSelect({ id: node.id, part })}
+      onPointerEnter={() => onLook(node.st)} onPointerLeave={() => onLook(null)}
+    >
+      {part === 'st' && node.kind === 'goal' && <small>証明したいこと</small>}
+      {part === 'st' && node.rule === 'given' && <small>{node.st && printed.includes(node.st) ? '図の印より' : '条件'}</small>}
+      <span>{text}</span>
+    </button>
+    );
+
   return (
     <div className="graph">
       <div className="area">
         <div className={classes('view', covered && 'covered')} ref={view} onPointerDown={grab} onPointerMove={move} onPointerUp={release} onPointerCancel={release}>
           <div className="sheet" style={{ width: graph.w * scale, height: graph.h * scale }}>
             <div className="stage" style={{ width: graph.w, height: graph.h, transform: `scale(${scale})` }}>
-              <svg width={graph.w} height={graph.h} aria-hidden="true">
+              {graph.nodes.filter((n) => n.group).map(nodeButton)}
+            <svg width={graph.w} height={graph.h} aria-hidden="true">
                 <defs>
                   {['wait', 'ok'].map((id) => (
                     <marker key={id} id={`arrow-${id}`} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
@@ -91,27 +114,7 @@ export function ProofGraph({ root, printed, sel, status, lit, onSelect, onLook, 
                   return <path key={`${e.from}>${e.to}`} d={e.d} className={`edge ${state}`} markerEnd={`url(#arrow-${state})`} />;
                 })}
               </svg>
-              {graph.nodes.map(({ key, part, node, text, x, y, w, h }) => (
-                <button
-                  key={key} type="button" data-slot={key} aria-pressed={key === picked || lit.includes(key)}
-                  className={classes(
-                    'node', part,
-                    !(part === 'st' ? node.st : node.rule) && 'empty',
-                    node.kind === 'goal' && 'goal',
-                    status.done.has(node.id) && 'done',
-                    part === 'st' && status.errors.has(node.id) && 'bad',
-                    key === picked && 'picked',
-                    lit.length > 0 && (lit.includes(key) ? 'lit' : 'faint'),
-                  )}
-                  style={{ left: x, top: y, width: w, height: h }}
-                  onClick={() => onSelect({ id: node.id, part })}
-                  onPointerEnter={() => onLook(node.st)} onPointerLeave={() => onLook(null)}
-                >
-                  {part === 'st' && node.kind === 'goal' && <small>証明したいこと</small>}
-                  {part === 'st' && node.rule === 'given' && <small>{node.st && printed.includes(node.st) ? '図の印より' : '条件'}</small>}
-                  <span>{text}</span>
-                </button>
-              ))}
+              {graph.nodes.filter((n) => !n.group).map(nodeButton)}
             </div>
           </div>
         </div>

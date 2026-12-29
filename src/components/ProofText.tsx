@@ -75,9 +75,9 @@ export function ProofText({ lines, phase, onPhase, lit, onLight }: Props) {
   return (
     <div ref={text} role="group" aria-label="証明文" hidden={phase === 'puzzle'} className={classes('lines', phase !== 'text' && 'busy')}>
       {lines.map((l, i) => (
-        <p key={i}>
+        <p key={i} className={l.block?.rows === 1 ? 'row' : undefined} data-block={l.block?.keys.join(' ')} data-rows={l.block?.rows}>
           <span>{phrases(l.parts).map((ps, j) => <span key={j} className="unit">{ps.map(piece)}</span>)}</span>
-          {l.no && <b>…{circled(l.no)}</b>}
+          {l.no && (l.block ? <b>{piece({ text: `…${circled(l.no)}`, keys: l.block.keys }, 0)}</b> : <b>…{circled(l.no)}</b>)}
         </p>
       ))}
     </div>

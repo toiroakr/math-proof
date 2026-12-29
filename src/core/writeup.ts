@@ -1,11 +1,17 @@
 import { statementKey } from './figure';
 import type { Problem, ProofNode } from './proof';
-import { rule } from './rules';
+import { isDirect, rule } from './rules';
 import { label, parse } from './statement';
 
 /** 証明文の一部。keys は、対応するグラフのノード（layout の key と同じ書き方） */
 export interface Part { text: string; keys?: string[] }
-export interface Line { text: string; parts: Part[]; no?: number }
+export interface Line {
+  text: string;
+  parts: Part[];
+  no?: number;
+  /** この行から始まる、条件と結果を囲むブロック。rows 行ぶんを囲む */
+  block?: { keys: string[]; rows: number };
+}
 
 const BLANK = '＿＿＿';
 export const circled = (n: number) => String.fromCodePoint(0x245f + n);
@@ -25,7 +31,8 @@ export function writeup(problem: Problem, root: ProofNode): Line[] {
   collect(root);
   const twins = (n: ProofNode) => same.get(keyOf(n))!;
   const fact = (n: ProofNode, text = n.st ? label(n.st) : BLANK): Part => ({ text, keys: twins(n).map((m) => `${m.id}:st`) });
-  const reason = (n: ProofNode, text: string): Part => ({ text, keys: twins(n).filter((m) => m.rule === n.rule).map((m) => `${m.id}:why`) });
+  const whyKeys = (n: ProofNode) => twins(n).filter((m) => m.rule === n.rule).map((m) => `${m.id}:why`);
+  const reason = (n: ProofNode, text: string): Part => ({ text, keys: whyKeys(n) });
 
   const push = (parts: Part[]): Line => {
     const line: Line = { text: parts.map((p) => p.text).join(''), parts };
@@ -41,6 +48,7 @@ export function writeup(problem: Problem, root: ProofNode): Line[] {
       else {
         n.kids.filter((k) => k.rule !== 'given').forEach((k) => emit(k, false));
         line = push(sentence(n));
+        if (isDirect(n.rule)) line.block = { keys: whyKeys(n), rows: 1 };
       }
       written.set(key, line);
     }
@@ -57,7 +65,7 @@ export function writeup(problem: Problem, root: ProofNode): Line[] {
     const isPhrase = facts.some((k) => ['mid', 'bis', 'equi'].includes(k.kind));
     const { because } = rule(n.rule);
     if (!from.length) return [reason(n, because), { text: 'から、' }, fact(n)];
-    if (!because) return [...from, reason(n, isPhrase ? 'だから' : 'より'), { text: '、' }, fact(n)];
+    if (!because) return [...from, { text: isPhrase ? 'だから、' : 'より、' }, fact(n)];
     return [...from, { text: isPhrase ? 'で、' : 'より、' }, reason(n, because), { text: 'から、' }, fact(n)];
   };
 
@@ -66,7 +74,8 @@ export function writeup(problem: Problem, root: ProofNode): Line[] {
     const inner = (k: ProofNode): void => { if (isCong(k)) emit(k, false); else k.kids.forEach(inner); };
     n.kids.forEach(inner);
     const c = n.st ? parse(n.st) : null;
-    push([fact(n, c?.kind === 'cong' ? `△${c.a}と△${c.b}` : `${BLANK}と${BLANK}`), { text: 'で、' }]);
+    const first = lines.length;
+    const intro = push([fact(n, c?.kind === 'cong' ? `△${c.a}と△${c.b}` : `${BLANK}と${BLANK}`), { text: 'で、' }]);
     const nos = n.kids.map((k) => ({ no: emit(k, true).no!, k })).sort((a, b) => a.no - b.no);
     push([
       ...join(nos.map(({ no, k }) => fact(k, circled(no))), { text: '、' }),
@@ -74,7 +83,9 @@ export function writeup(problem: Problem, root: ProofNode): Line[] {
       n.rule ? reason(n, rule(n.rule).because) : { text: BLANK },
       { text: 'から、' },
     ]);
-    return push([fact(n)]);
+    const last = push([fact(n)]);
+    if (n.rule) intro.block = { keys: whyKeys(n), rows: lines.length - first };
+    return last;
   };
 
   emit(root, false);

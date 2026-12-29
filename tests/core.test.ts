@@ -114,7 +114,7 @@ describe.each(PROBLEMS.map((p) => [p.id, p] as const))('問題 %s', (_, p) => {
     expect(r.proven).toBe(true);
     expect(writeup(p, root).map((l) => l.text).join('')).not.toContain('＿');
     // 証明文とパズルは、どのノードも残さず対応する
-    const inText = new Set(writeup(p, root).flatMap((l) => l.parts.flatMap((t) => t.keys ?? [])));
+    const inText = new Set(writeup(p, root).flatMap((l) => [...l.parts.flatMap((t) => t.keys ?? []), ...(l.block?.keys ?? [])]));
     expect([...inText].sort()).toEqual(layout(root).nodes.map((n) => n.key).sort());
   });
 
@@ -123,10 +123,14 @@ describe.each(PROBLEMS.map((p) => [p.id, p] as const))('問題 %s', (_, p) => {
     for (const [i, a] of nodes.entries()) {
       expect(a.x >= 0 && a.y >= 0 && a.x + a.w <= w && a.y + a.h <= h).toBe(true);
       for (const b of nodes.slice(i + 1)) {
+        // ブロックは、自分の条件と結果をすっぽり囲む。ほかに中に入るのは、入れ子のブロックとその中身だけ
+        const holdsAll = a.x <= b.x && a.y <= b.y && b.x + b.w <= a.x + a.w && b.y + b.h <= a.y + a.h;
+        if (a.group && b.part === 'st' && [a.node, ...a.node.kids].includes(b.node)) expect(holdsAll, `${a.text} ⊃ ${b.text}`).toBe(true);
+        if (a.group && holdsAll && (b.group || b.part === 'st')) continue;
         expect(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y, `${a.text} / ${b.text}`).toBe(true);
       }
     }
-    expect(edges).toHaveLength(nodes.length - 1);
+    expect(edges).toHaveLength(nodes.filter((n) => !n.group).length - 1);
     const y = (key: string) => nodes.find((n) => n.key === key)!.y;
     for (const e of edges) expect(y(e.from)).toBeLessThan(y(e.to));
   });

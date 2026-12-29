@@ -121,30 +121,30 @@ export const RULES = {
     check: () => null, // 問題文にあるかどうかは proof.ts で見る
   },
   sss: {
-    name: '3組の辺', because: '3組の辺がそれぞれ等しい', ask: '等しい辺を3組見つけられませんか？',
+    name: '3組の辺が等しい', because: '3組の辺がそれぞれ等しい', ask: '等しい辺を3組見つけられませんか？',
     concludes: ['cong'], premises: ['seg', 'seg', 'seg'],
     check: congruence(() => null),
   },
   sas: {
-    name: '2組の辺とその間の角', because: '2組の辺とその間の角がそれぞれ等しい', ask: '等しい辺が2組あります。その間の角はどうでしょう？',
+    name: '2組の辺とその間の角が等しい', because: '2組の辺とその間の角がそれぞれ等しい', ask: '等しい辺が2組あります。その間の角はどうでしょう？',
     concludes: ['cong'], premises: ['seg', 'ang', 'seg'],
     check: congruence(([s, a, t]) => (a === s || a === t
       ? err('この角は、2組の辺の「間」にありません。', 1) : null)),
   },
   asa: {
-    name: '1組の辺とその両端の角', because: '1組の辺とその両端の角がそれぞれ等しい', ask: '等しい角が2組あります。その間の辺はどうでしょう？',
+    name: '1組の辺とその両端の角が等しい', because: '1組の辺とその両端の角がそれぞれ等しい', ask: '等しい角が2組あります。その間の辺はどうでしょう？',
     concludes: ['cong'], premises: ['ang', 'seg', 'ang'],
     check: congruence(([a, s, b]) => (a === s || b === s
       ? err('この角は、辺の「両端」の角ではありません。', a === s ? 0 : 2) : null)),
   },
   rhs: {
-    name: '直角三角形の斜辺と他の1辺', because: '直角三角形の斜辺と他の1辺がそれぞれ等しい', ask: '直角三角形です。斜辺ともう1つ、辺が等しくありませんか？',
+    name: '直角三角形の斜辺と他の1辺が等しい', because: '直角三角形の斜辺と他の1辺がそれぞれ等しい', ask: '直角三角形です。斜辺ともう1つ、辺が等しくありませんか？',
     concludes: ['cong'], premises: ['right', 'seg', 'seg'],
     check: congruence(([r, s, t]) => (!isNaN(r + s + t) && r !== s && r !== t
       ? err('斜辺（直角の向かいの辺）が入っていません。', 1) : null)),
   },
   rha: {
-    name: '直角三角形の斜辺と1つの鋭角', because: '直角三角形の斜辺と1つの鋭角がそれぞれ等しい', ask: '直角三角形です。斜辺と、もう1つの角はどうでしょう？',
+    name: '直角三角形の斜辺と1つの鋭角が等しい', because: '直角三角形の斜辺と1つの鋭角がそれぞれ等しい', ask: '直角三角形です。斜辺と、もう1つの角はどうでしょう？',
     concludes: ['cong'], premises: ['right', 'seg', 'ang'],
     check: congruence(([r, s, a]) => {
       if (!isNaN(r + s) && r !== s) return err('この辺は斜辺（直角の向かいの辺）ではありません。', 1);
@@ -304,6 +304,11 @@ export type RuleId = keyof typeof RULES;
 export const rule = (id: RuleId): Rule => RULES[id];
 
 /** 画面に出す根拠の名前。数値の比較は、辺か角かで言い分ける */
+/** 「数値が同じ」「中点の性質」のように、理由の言葉を書かず、条件から結果がそのまま出るもの */
+export const isDirect = (id: RuleId | null) => !!id && !rule(id).because;
+/** 条件と結果を囲むブロックにするもの。合同条件と、条件から結果がそのまま出るもの */
+export const isBlock = (id: RuleId | null) => isDirect(id) || (!!id && rule(id).concludes.includes('cong'));
+
 export function reasonName(id: RuleId, st: string | null): string {
   if (id !== 'sameValue' || !st) return rule(id).name;
   return parse(st).kind === 'seg' ? '辺の長さが同じ' : '角の大きさが同じ';

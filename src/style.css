@@ -87,6 +87,9 @@ button { -webkit-tap-highlight-color: transparent; font: inherit; color: inherit
 .lines .unit { white-space: nowrap; }
 .lines .why { white-space: normal; }
 .lines .unit:first-child > [data-keys]:first-child:not(.mention) { margin-left: -3px; }
+.lines .row { margin-block: 5px; }
+.lines [data-block]:not(.row, :first-child) { margin-top: 12px; }
+.lines b [data-keys] { margin-right: -3px; }
 .lines .st.lit { background: var(--fact); box-shadow: 0 0 0 2px var(--fact-edge); }
 .lines .why.lit { background: var(--why); box-shadow: 0 0 0 2px var(--why-edge); }
 .node.faint { opacity: .35; }
@@ -103,7 +106,7 @@ button { -webkit-tap-highlight-color: transparent; font: inherit; color: inherit
 .view:active { cursor: grabbing; }
 .sheet { margin: auto; flex: none; }
 .stage { position: relative; transform-origin: 0 0; }
-.stage svg { position: absolute; inset: 0; overflow: visible; }
+.stage svg { pointer-events: none; position: absolute; inset: 0; overflow: visible; }
 .stage .edge { fill: none; stroke: var(--edge); stroke-width: 2.5; }
 .stage .edge.ok { stroke: var(--done); }
 .stage marker .wait { fill: var(--edge); }
@@ -111,6 +114,10 @@ button { -webkit-tap-highlight-color: transparent; font: inherit; color: inherit
 .node { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 6px; border: 2.5px solid; line-height: 1.25; touch-action: manipulation; }
 .node.st { background: var(--fact); border-color: var(--fact-edge); border-radius: 27px; font-weight: 700; font-size: 16px; white-space: nowrap; }
 .node.why { background: var(--why); border-color: var(--why-edge); border-radius: 5px; font-size: 15px; text-wrap: balance; word-break: auto-phrase; }
+/* 条件と結果を囲むブロック。見出しは矢印より手前に出すので、枠のほうに z-index を付けない */
+.node.group { --inside: light-dark(#eef6fd, #1b3247); justify-content: flex-start; align-items: flex-start; padding: 5px 6px; border-radius: 14px; font-size: 14px; font-weight: 700; white-space: nowrap; background: var(--inside); }
+.node.group:is(.picked, .lit) { z-index: auto; }
+.node.group > span { position: relative; z-index: 1; padding: 0 5px; background: var(--inside); border-radius: 6px; }
 .node small { font-size: 13px; font-weight: 500; line-height: 1.1; }
 .node.empty { background: var(--bg); border-style: dashed; color: var(--sub); font-weight: 500; }
 .node.goal.st { border-width: 4px; }
