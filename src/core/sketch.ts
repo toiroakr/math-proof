@@ -5,7 +5,7 @@ import { connected } from './trace';
 
 /** 問題文から読み取ったこと */
 export interface Reading {
-  /** 「△ABCで」のように、図の形だけを決めるところ */
+  /** 「△ABCで」のように、図の形だけを決めるところのうち、タップしたもの */
   shapes: string[];
   given: string[];
   goal: boolean;
@@ -29,10 +29,28 @@ function linesOf(st: string): string[] {
   }
 }
 
-const isRead = (r: Reading) => (t: TextPart) => (t.goal ? r.goal : t.sts ? t.sts.every((s) => r.given.includes(s)) : !!t.draws && r.shapes.includes(t.text));
+/**
+ * 問題文のその部分を読んだことになっているか。
+ * 「△ABCで」のような形の説明は、タップしなくても、続けて書いてある条件をすべて読めば決まる。
+ * あとに条件が続かないものは、すべての条件を読んだときに決まる
+ */
+export function isRead(p: Problem, r: Reading): (t: TextPart) => boolean {
+  const parts = textParts(p);
+  const known = (t: TextPart) => t.sts!.every((s) => r.given.includes(s));
+  const settled = (t: TextPart) => {
+    const after = parts.slice(parts.findIndex((x) => x.text === t.text) + 1);
+    const end = after.findIndex((x) => x.draws && !x.sts);
+    const conds = (end < 0 ? after : after.slice(0, end)).filter((x) => x.sts);
+    return (conds.length ? conds : parts.filter((x) => x.sts)).every(known);
+  };
+  return (t) => (t.goal ? r.goal : t.sts ? known(t) : !!t.draws && (r.shapes.includes(t.text) || settled(t)));
+}
 
-/** 問題文の、まだ読んでいないところ（証明したいことはのぞく） */
-export const unread = (p: Problem, r: Reading) => textParts(p).filter((t) => (t.sts || t.draws) && !isRead(r)(t));
+/** 決まった図の形。タップしたものと、条件がそろって自動で決まったもの */
+export const settledShapes = (p: Problem, r: Reading) => textParts(p).filter((t) => t.draws && !t.sts && isRead(p, r)(t)).map((t) => t.text);
+
+/** 問題文の、まだ読んでいない条件 */
+export const unread = (p: Problem, r: Reading) => textParts(p).filter((t) => t.sts && !isRead(p, r)(t));
 
 /**
  * 問題文から読み取ったことだけでかいた図。
@@ -42,7 +60,7 @@ export const unread = (p: Problem, r: Reading) => textParts(p).filter((t) => (t.
 export function sketch(p: Problem, r: Reading): Figure {
   if (p.figureGivens) return p.figure;
   const full = p.figure;
-  const drawn = textParts(p).filter(isRead(r))
+  const drawn = textParts(p).filter(isRead(p, r))
     .flatMap((t) => [...(t.draws ?? []), ...(t.sts ?? []).flatMap(linesOf), ...(t.goal ? linesOf(p.solution.st) : [])]);
   const seen = new Set(drawn.join(''));
   const pose = p.loose?.((st) => r.given.includes(st)) ?? full.points;

@@ -19,7 +19,7 @@ interface Props {
 /** はじめから置いてある4つのブロック。どれからでも選べて、集めたことが中に入っていく */
 export function Blocks({ problem, notes, active, started, onOpen }: Props) {
   const inside: Record<Block, string[]> = {
-    given: notes.given.length ? notes.given.map(label) : notes.shapes.length ? ['図の形'] : [],
+    given: notes.given.map(label),
     goal: notes.goal ? [label(problem.solution.st)] : [],
     figure: notes.found.map((s) => label(s.st)),
     proof: started ? ['組み立て中'] : [],

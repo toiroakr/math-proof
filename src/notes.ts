@@ -6,7 +6,7 @@ import type { Problem, Solution } from './core/proof';
  * 毎回、条件を見つけるところから解いてほしいので、保存はしない。
  */
 export interface Notes {
-  /** 「△ABCで」のように、図の形だけを決めるところのうち、読んだもの */
+  /** 「△ABCで」のように、図の形だけを決めるところのうち、タップしたもの。タップしなくても、条件を読めば決まる */
   shapes: string[];
   given: string[];
   goal: boolean;

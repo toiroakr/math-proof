@@ -423,8 +423,8 @@ describe('問題文から図をかく', () => {
 
   it.each(texts.map((p) => [p.id, p] as const))('%s：最初は何もなく、すべて読むと、もとの図になる', (_, p) => {
     expect(sketch(p, { shapes: [], given: [], goal: false }).points).toEqual({});
-    const shapes = textParts(p).filter((t) => t.draws && !t.sts).map((t) => t.text);
-    const all = { shapes, given: givens(p), goal: true };
+    // 「△ABCで」のような形の説明は、タップしなくてよい
+    const all = { shapes: [], given: givens(p), goal: true };
     expect(unread(p, all)).toEqual([]);
     const done = sketch(p, all);
     const lines = (f: Figure) => f.segments.map((s) => [...s].sort().join('')).sort();
@@ -443,6 +443,8 @@ describe('問題文から図をかく', () => {
     expect(read('numbers', { given: ['AB=5cm'] }).segments).toEqual(['AB']);
     expect(Object.keys(read('numbers', { given: ['AB=5cm'] }).points)).toEqual(['A', 'B']);
     expect(read('numbers', { given: ['∠ABC=60°'] }).segments.sort()).toEqual(['AB', 'BC']);
+    expect(read('numbers', { given: ['AB=5cm', 'BC=7cm'] }).segments.sort()).toEqual(['AB', 'BC']);
+    expect(read('numbers', { given: ['AB=5cm', 'BC=7cm', '∠ABC=60°'] }).segments.sort()).toEqual(['AB', 'BC', 'CA']);
     expect(read('numbers', { shapes: ['△ABCで'] }).segments.sort()).toEqual(['AB', 'BC', 'CA']);
     const f = read('crossing', { shapes: ['線分ABとCDが点Oで交わり'], given: ['OA=OB'] });
     expect(f.segments.sort()).toEqual(['AB', 'CD']);

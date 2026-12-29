@@ -1,5 +1,6 @@
-import { statementKey, type Figure, type XY } from '../core/figure';
+import { side, statementKey, type Figure, type XY } from '../core/figure';
 import { parse } from '../core/statement';
+import { connected } from '../core/trace';
 
 export interface Shape { d: string; cls: string; color: string }
 export interface Text { x: number; y: number; t: string; color: string }
@@ -100,8 +101,10 @@ export function drawing(figure: Figure, frame: Figure[] = [figure]) {
         hue++;
       } else if (s.kind === 'len') {
         const [p, u] = [mid(s.a), dir(s.a[0], s.a[1])];
-        const tri = [...Object.keys(figure.points)].filter((c) => figure.segments.some((g) => g.includes(c) && g.includes(s.a[0])) && figure.segments.some((g) => g.includes(c) && g.includes(s.a[1])) && !s.a.includes(c))[0];
-        const out = tri && (at(tri)[0] - p[0]) * -u[1] + (at(tri)[1] - p[1]) * u[0] > 0 ? -1 : 1;
+        // 数値は三角形の外側に置く。まだ1辺しかかいていなくても、できあがりの図で外側になるほうにする
+        const whole = frame[0];
+        const tri = Object.keys(whole.points).find((c) => !s.a.includes(c) && [...s.a].every((v) => connected(whole, c, v)));
+        const out = tri && side(whole, s.a[0], s.a[1], tri) > 0 ? -1 : 1;
         texts.push({ x: p[0] - u[1] * 30 * out, y: p[1] + u[0] * 16 * out, t: `${s.value}cm`, color });
         hue++;
       } else if (s.kind === 'deg') {

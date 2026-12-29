@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { MARKERS, markerOf, readMark, type Marker } from '../core/marks';
 import type { TextPart } from '../core/proof';
-import { unread } from '../core/sketch';
+import { settledShapes, unread } from '../core/sketch';
 import { label } from '../core/statement';
 import type { CollectProps } from '../notes';
 import { classes } from './classes';
@@ -26,8 +26,12 @@ export function ReadConditions({ problem, notes, onNotes, blocks }: CollectProps
   const mark = figureLeft.map(markerOf).find((m) => m.marker === marker) ?? figureLeft.map(markerOf)[0];
 
   const add = (sts: string[], shapes: string[] = []) => {
-    onNotes({ ...notes, given: [...notes.given, ...sts], shapes: [...new Set([...notes.shapes, ...shapes])] });
-    setMessage(sts.length ? `見つけました！ ${sts.map(label).join('、')}` : '読み取ったところまで、図をかきました。');
+    const after = { ...notes, given: [...notes.given, ...sts], shapes: [...notes.shapes, ...shapes] };
+    const auto = settledShapes(problem, after).filter((t) => !shapes.includes(t) && !settledShapes(problem, notes).includes(t));
+    onNotes(after);
+    setMessage(sts.length
+      ? `見つけました！ ${sts.map(label).join('、')}${auto.length ? `。これで${auto.map((t) => `「${t}」`).join('')}も決まりました。` : ''}`
+      : '読み取ったところまで、図をかきました。');
     setLevel(0);
   };
 
@@ -49,12 +53,13 @@ export function ReadConditions({ problem, notes, onNotes, blocks }: CollectProps
     setLevel(level === 2 && m && m === mark?.marker ? 3 : 0);
   };
 
+  const line = lineOf(problem, notes);
   const pick = (t: TextPart) => {
     setLevel(0);
     if (t.goal) setMessage(`「${t.text}」は、これから証明することです。まだわかっていません。`);
     else if (!t.sts && onFigure.length && /印|等しい/.test(t.text)) setMessage('どこが等しいかは、図の印を見るとわかります。下から「図の印の読み方」をえらびましょう。');
     else if (!t.sts && !t.draws) setMessage(`「${t.text}」だけでは、図も条件も決まりません。図の形や、等しい、平行、中点などが書いてあるところを探しましょう。`);
-    else if (lineOf(notes, t)) setMessage('それは、もう読み取っています。');
+    else if (line(t)) setMessage('それは、もう読み取っています。');
     else add(t.sts ?? [], t.sts ? [] : [t.text]);
   };
 
@@ -69,16 +74,14 @@ export function ReadConditions({ problem, notes, onNotes, blocks }: CollectProps
   const prompt = marker ? marker.ask
     : onFigure.length ? '問題文か図から、条件を集めましょう。問題文は、書いてあるところをタップします。'
     : '問題文をタップすると、わかったところまで図ができていきます。';
-  const clue = textLeft.length ? (textLeft[0].sts
-    ? '「＝」や「∥」のほかに、「中点」「二等分線」「垂線」「正三角形」のような言葉も条件になります。'
-    : '「△ABC」「線分AB」「点Oで交わる」のような言葉から、図の形がわかります。')
+  const clue = textLeft.length ? '「＝」や「∥」のほかに、「中点」「二等分線」「垂線」「正三角形」のような言葉も条件になります。'
     : level === 1 ? '図の中に、まだ読んでいない白い印や数値があります。' : `図に「${mark?.marker.name}」があります。`;
 
   return (
     <main className="play">
       <Question
         problem={problem} notes={notes} marks={notes.given} pick={picker.board}
-        phrase={pickText(pick, (t) => classes(lineOf(notes, t), level === 2 && t.text === textLeft[0]?.text && 'glow'))}
+        phrase={pickText(pick, (t) => classes(line(t), level === 2 && t.text === textLeft[0]?.text && 'glow'))}
       />
       <section className="work panel">
         {blocks}

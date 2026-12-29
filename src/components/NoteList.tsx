@@ -1,6 +1,7 @@
 import type { Problem } from '../core/proof';
 import { isCalculation } from '../core/reading';
 import { reasonName } from '../core/rules';
+import { settledShapes } from '../core/sketch';
 import { label } from '../core/statement';
 import type { Notes } from '../notes';
 
@@ -19,7 +20,7 @@ function List({ title, rows }: { title: string; rows: Row[] }) {
 /** 問題文と図から読み取ったこと */
 export function GivenList({ problem, notes }: { problem: Problem; notes: Notes }) {
   const rows = [
-    ...notes.shapes.map((t) => ({ text: t.replace(/[でのに]$/, ''), from: '図の形' })),
+    ...settledShapes(problem, notes).map((t) => ({ text: t.replace(/[でのに]$/, ''), from: '図の形' })),
     ...notes.given.map((st) => ({ text: label(st), from: problem.figureGivens?.includes(st) ? '図の印' : '条件' })),
   ];
   return <div className="notes"><List title="読み取ったこと" rows={rows} /></div>;

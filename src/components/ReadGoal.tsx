@@ -11,6 +11,7 @@ export function ReadGoal({ problem, notes, onNotes, blocks }: CollectProps) {
   const [message, setMessage] = useState('');
   const [level, setLevel] = useState(0);
 
+  const line = lineOf(problem, notes);
   const pick = (t: TextPart) => {
     if (notes.goal) return;
     setLevel(0);
@@ -24,7 +25,7 @@ export function ReadGoal({ problem, notes, onNotes, blocks }: CollectProps) {
     <main className="play">
       <Question
         problem={problem} notes={notes} marks={notes.given}
-        phrase={pickText(pick, (t) => classes(lineOf(notes, t), t.goal && level === 2 && !notes.goal && 'glow'))}
+        phrase={pickText(pick, (t) => classes(line(t), t.goal && level === 2 && !notes.goal && 'glow'))}
       />
       <section className="work panel">
         {blocks}

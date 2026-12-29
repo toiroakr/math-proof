@@ -1,6 +1,6 @@
 import { useMemo, type ReactNode, type Ref } from 'react';
 import { textParts, type Problem, type TextPart } from '../core/proof';
-import { poses, sketch } from '../core/sketch';
+import { isRead, poses, sketch } from '../core/sketch';
 import type { Notes } from '../notes';
 import { FigureBoard, type Trace } from './FigureBoard';
 import type { BoardPick } from './usePick';
@@ -19,15 +19,16 @@ interface Props {
 }
 
 /** 読み取ったところに引く下線の種類。まだなら false */
-export const lineOf = (notes: Notes, t: TextPart) => (t.goal ? notes.goal && 'goal'
-  : t.sts ? t.sts.every((s) => notes.given.includes(s)) && 'cond'
-  : !!t.draws && notes.shapes.includes(t.text) && 'shape');
-const underline = (notes: Notes) => (t: TextPart, key: number) => {
-  const line = lineOf(notes, t);
+export const lineOf = (problem: Problem, notes: Notes) => {
+  const read = isRead(problem, notes);
+  return (t: TextPart) => read(t) && (t.goal ? 'goal' : t.sts ? 'cond' : 'shape');
+};
+const underline = (look: ReturnType<typeof lineOf>) => (t: TextPart, key: number) => {
+  const line = look(t);
   return line ? <span key={key} className={`phrase ${line}`}>{t.text}</span> : t.text;
 };
 
-export function Question({ problem, notes, marks, focus, trace, pick, ref, phrase = underline(notes) }: Props) {
+export function Question({ problem, notes, marks, focus, trace, pick, ref, phrase = underline(lineOf(problem, notes)) }: Props) {
   const figure = useMemo(() => sketch(problem, notes), [problem, notes]);
   const frame = useMemo(() => poses(problem), [problem]);
   return (
