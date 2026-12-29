@@ -9,11 +9,12 @@ const subscribe = (f: () => void) => {
 };
 
 export function App() {
-  // URL は #問題ID（例: #crossing）。以前の #crossing-2 の形でも開ける
+  // URL は #問題ID（例: #crossing）で、読み取りだけなら後ろに /read を付ける。以前の #crossing-2 の形でも開ける
   const hash = useSyncExternalStore(subscribe, () => location.hash);
   useEffect(() => { scrollTo(0, 0); }, [hash]);
 
-  const id = hash.slice(1).replace(/-[123]$/, '');
+  const [name, mode] = hash.slice(1).split('/');
+  const id = name.replace(/-[123]$/, '');
   const problem = PROBLEMS.find((p) => p.id === id);
-  return problem ? <PlayView key={id} problem={problem} /> : <HomeView />;
+  return problem ? <PlayView key={id} problem={problem} mode={mode === 'read' ? 'read' : 'proof'} /> : <HomeView />;
 }

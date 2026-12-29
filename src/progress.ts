@@ -2,7 +2,9 @@ import { useSyncExternalStore } from 'react';
 import type { Stage } from './core/proof';
 
 const KEY = 'math-proof:cleared';
-type Cleared = Record<string, Stage[]>;
+/** 0 は、読み取りだけの練習 */
+export type Mark = 0 | Stage;
+type Cleared = Record<string, Mark[]>;
 
 function load(): Cleared {
   try {
@@ -22,7 +24,7 @@ const subscribe = (f: () => void) => {
 /** 問題ごとの、クリアしたステップ */
 export const useCleared = (): Cleared => useSyncExternalStore(subscribe, () => cleared);
 
-export function markCleared(id: string, stage: Stage): void {
+export function markCleared(id: string, stage: Mark): void {
   if (cleared[id]?.includes(stage)) return;
   cleared = { ...cleared, [id]: [...(cleared[id] ?? []), stage] };
   try {

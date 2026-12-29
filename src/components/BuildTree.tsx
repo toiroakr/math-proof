@@ -12,7 +12,7 @@ import { sketch } from '../core/sketch';
 import { label, parse } from '../core/statement';
 import { isDrawn } from '../core/trace';
 import { writeup } from '../core/writeup';
-import { PROBLEMS } from '../problems';
+import { nextOf } from '../mode';
 import type { CollectProps } from '../notes';
 import { markCleared } from '../progress';
 import { BLOCK_NAME, type Block } from './Blocks';
@@ -39,11 +39,6 @@ function slotToFix(problem: Problem, tree: ProofNode): Slot | null {
   const [id] = evaluate(problem, tree).errors.keys();
   const n = id === undefined ? null : find(tree, id);
   return n && { id: n.id, part: n.lockSt ? 'why' : 'st' };
-}
-
-function nextStep(problem: Problem) {
-  const p = PROBLEMS[PROBLEMS.indexOf(problem) + 1];
-  return p ? { href: `#${p.id}`, text: `次の問題「${p.title}」` } : { href: '#', text: '問題をえらぶ' };
 }
 
 /** ボタンを押したときの、パズルと証明文の切りかえ。動いている途中なら最後までとばす */
@@ -118,7 +113,7 @@ export function BuildTree({ problem, notes, onNotes, blocks, onOpen }: Props) {
   const removable = !!selNode && (sel.part === 'st'
     ? !!selNode.st && !selNode.lockSt
     : !!selNode.rule && !selNode.lockRule && !isReadingRule(selNode.rule));
-  const next = nextStep(problem);
+  const next = nextOf(problem, 'proof');
 
   const marks = [...given, ...found];
   const used = new Set<string>();
