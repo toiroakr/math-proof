@@ -1,60 +1,69 @@
 import { useSyncExternalStore } from 'react';
 import { PLAY_STAGE, type Problem } from './core/proof';
 import { PROBLEMS } from './problems';
-import type { Mark } from './progress';
+import type { Cleared, Mark } from './progress';
 
-/** どの力を練習するか。1つずつから始めて、だんだん組み合わせる */
+/** どの力を使うか。1つの力だけのレベルから始めて、だんだん組み合わせる */
 export type Mode = 'read' | 'draw' | 'find' | 'judge' | 'read-draw' | 'plan' | 'find-judge' | 'build' | 'all';
-interface Step { id: Mode; name: string; about: string }
+export interface Level {
+  id: Mode;
+  no: number;
+  /** 何をするレベルか */
+  name: string;
+  /** やり方。レベルの最初に見せる */
+  how: string[];
+  /** 図ができあがったところから始めるか */
+  figure?: true;
+}
 
-export const LADDER: { title: string; steps: Step[] }[] = [
-  {
-    title: '1つずつ',
-    steps: [
-      { id: 'read', name: '読み取る', about: '何を証明する問題か、何がわかっているかを、問題文や図から見つけます。図は自動でかかれます。' },
-      { id: 'draw', name: '作図する', about: 'わかっていることを見て、線をひき、印や数値をかき入れます。' },
-      { id: 'find', name: '図から見つける', about: 'わかっていることと図から、合同をいうのに足りない、等しい辺や角を見つけます。' },
-      { id: 'judge', name: '合同条件を見分ける', about: '図の印を見て、どの合同条件にあてはまるかをえらびます。' },
-    ],
-  },
-  {
-    title: '組み合わせる',
-    steps: [
-      { id: 'read-draw', name: '読み取って作図する', about: '問題文から図にかけることを見つけて、自分で図にします。' },
-      { id: 'plan', name: '仮説を立てる', about: 'どの合同条件でいけそうかを決めて、あと何がいえればいいかを考えます。それをどうやっていうかは、まだ考えなくてかまいません。' },
-      { id: 'find-judge', name: '見つけて合同条件をいう', about: '足りない辺や角を図から見つけて、使える合同条件をえらびます。' },
-      { id: 'build', name: '証明を組み立てる', about: '問題文の読み取りと図は終わっています。仮説を立てて、証明を完成させます。' },
-    ],
-  },
-  { title: '全部通して', steps: [{ id: 'all', name: 'はじめから証明まで', about: '問題文を読み取って、仮説を立て、証明を完成させます。' }] },
-];
-export const STEPS = LADDER.flatMap((l) => l.steps);
-export const stepOf = (mode: Mode) => STEPS.find((s) => s.id === mode)!;
+export const LEVELS: Level[] = ([
+  { id: 'read', name: '問題文を読み取る', how: ['問題文を読んで、証明したいことをタップします。', 'わかっていることをタップします。図は自動でかかれます。', '全部見つけたと思ったら、「答え合わせ」を押します。'] },
+  { id: 'draw', name: 'わかっていることを図にかく', how: ['「OA=OB」のような、わかっていることのカードをえらびます。', '点から点へ指でなぞって、線をひきます。', '等しい辺や角をタップして、印を付けます。'] },
+  { id: 'find', name: '等しい辺や角を図から見つける', figure: true, how: ['「対頂角」「共通な辺」のような探し方をえらびます。', '図の中の、あてはまる辺や角をタップします。'] },
+  { id: 'judge', name: '合同条件を見分ける', figure: true, how: ['図の印を見て、等しい辺と角がどこにあるかを確かめます。', 'あてはまる合同条件を、5つの中からえらびます。'] },
+  { id: 'read-draw', name: '問題文を読んで図をかく', how: ['問題文の、図にかけるところをタップします。', '線をひいて、印を付けます。', '全部かいたと思ったら、「全部かけた」を押します。'] },
+  { id: 'plan', name: '証明の仮説を立てる', figure: true, how: ['わかっていることを見て、いけそうな合同条件をえらびます。', 'その合同条件に必要な3つを決めます。', 'うまくいかなければ、仮説を見直します。'] },
+  { id: 'find-judge', name: '等しいところを見つけて、合同をいう', figure: true, how: ['足りない辺や角を、図から見つけます。', '3つそろったら、使える合同条件をえらびます。'] },
+  { id: 'build', name: '証明を組み立てる', figure: true, how: ['問題文の読み取りと図は、もう終わっています。', '証明したいことから逆向きに、必要なものを入れていきます。', '全部つながったら、証明の完成です。'] },
+  { id: 'all', name: '問題文から証明まで、全部自分でする', how: ['問題文を読み取って、図を作ります。', '仮説を立てて、足りないものを見つけます。', '証明を完成させます。'] },
+] satisfies Omit<Level, 'no'>[]).map((l, i) => ({ ...l, no: i + 1 }));
+export const levelOf = (mode: Mode) => LEVELS.find((l) => l.id === mode)!;
+export const levelHref = (mode: Mode) => `#level/${levelOf(mode).no}`;
 
 /** 図に条件が書いてある問題は、最初から図があるので、作図の練習には使わない */
 export const fitsMode = (p: Problem, mode: Mode) => !(p.figureGivens && (mode === 'draw' || mode === 'read-draw'));
+export const problemsOf = (mode: Mode) => PROBLEMS.filter((p) => fitsMode(p, mode));
 
-/** クリアの記録に使う名前。番号は、段階を分ける前からの記録と同じもの */
+/** クリアの記録に使う名前。番号は、レベルを分ける前からの記録と同じもの */
 export const markOf = (mode: Mode): Mark => (mode === 'read' ? 0 : mode === 'all' ? PLAY_STAGE : mode);
 
-/** URL は、はじめから証明までが #問題ID、ほかは #問題ID/練習の種類 */
+/** URL は、はじめから証明までが #問題ID、ほかは #問題ID/レベルの名前 */
 export const hrefOf = (problem: Problem, mode: Mode) => `#${problem.id}${mode === 'all' ? '' : `/${mode}`}`;
 
-export function nextOf(problem: Problem, mode: Mode): { href: string; text: string } {
-  const p = PROBLEMS.slice(PROBLEMS.indexOf(problem) + 1).find((x) => fitsMode(x, mode));
-  return p ? { href: hrefOf(p, mode), text: `次の問題「${p.title}」` } : { href: '#', text: '問題をえらぶ' };
+export const clearedIn = (cleared: Cleared, mode: Mode) => problemsOf(mode).filter((p) => cleared[p.id]?.includes(markOf(mode))).length;
+
+/** まだクリアしていない最初の問題。全部クリアしていたら、はじめの問題 */
+export function firstOf(mode: Mode, cleared: Cleared): string {
+  const all = problemsOf(mode);
+  return hrefOf(all.find((p) => !cleared[p.id]?.includes(markOf(mode))) ?? all[0], mode);
 }
-/** 同じ問題でできる、次の練習 */
-export const harderOf = (problem: Problem, mode: Mode): Step | undefined =>
-  STEPS.slice(STEPS.findIndex((s) => s.id === mode) + 1).find((s) => fitsMode(problem, s.id));
+
+/** 次に進むところ。レベルの最後の問題なら、次のレベル */
+export function nextOf(problem: Problem, mode: Mode): { href: string; text: string } {
+  const all = problemsOf(mode);
+  const p = all[all.indexOf(problem) + 1];
+  if (p) return { href: hrefOf(p, mode), text: '次の問題へ' };
+  const up = LEVELS[levelOf(mode).no];
+  return up ? { href: levelHref(up.id), text: `レベル${up.no}へ進む` } : { href: '#', text: 'レベル一覧へ' };
+}
 
 const KEY = 'math-proof:mode';
 const load = (): Mode => {
   try {
     const saved = localStorage.getItem(KEY);
-    return STEPS.find((s) => s.id === saved)?.id ?? 'all';
+    return LEVELS.find((l) => l.id === saved)?.id ?? 'read';
   } catch {
-    return 'all';
+    return 'read';
   }
 };
 let mode = load();
@@ -64,9 +73,10 @@ const subscribe = (f: () => void) => {
   return () => { listeners.delete(f); };
 };
 
-/** 一覧でえらんだ練習。次に開いたときも同じにする */
+/** 最後に解いたレベル。次に開いたときは、そこから続ける */
 export const useMode = (): Mode => useSyncExternalStore(subscribe, () => mode);
 export function setMode(m: Mode): void {
+  if (m === mode) return;
   mode = m;
   try {
     localStorage.setItem(KEY, m);

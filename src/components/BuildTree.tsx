@@ -12,11 +12,12 @@ import { sketch } from '../core/sketch';
 import { label, parse } from '../core/statement';
 import { isDrawn } from '../core/trace';
 import { writeup } from '../core/writeup';
-import { markOf, nextOf, type Mode } from '../mode';
+import { markOf, type Mode } from '../mode';
 import type { CollectProps } from '../notes';
 import { markCleared } from '../progress';
 import { BLOCK_NAME, type Block } from './Blocks';
 import { classes } from './classes';
+import { Finished } from './Frame';
 import { PickInput } from './PickInput';
 import { ProofGraph } from './ProofGraph';
 import { ProofText, type Phase } from './ProofText';
@@ -113,7 +114,6 @@ export function BuildTree({ problem, notes, onNotes, blocks, onOpen, mode }: Pro
   const removable = !!selNode && (sel.part === 'st'
     ? !!selNode.st && !selNode.lockSt
     : !!selNode.rule && !selNode.lockRule && !isReadingRule(selNode.rule));
-  const next = nextOf(problem, mode);
 
   const marks = [...given, ...found];
   const used = new Set<string>();
@@ -372,11 +372,7 @@ export function BuildTree({ problem, notes, onNotes, blocks, onOpen, mode }: Pro
           {status.proven && phase === 'puzzle' && <p className="tip">「証明文にする」を押すと、このパズルがそのまま証明文に変わります。</p>}
           {phase === 'text' && <p className="tip">気になるところをタップしてから「パズルにもどす」を押すと、パズルのどこにあたるかがわかります。</p>}
           {status.proven && (
-            <div className="clear" role="status">
-              <strong>証明完成！</strong>
-              <span>条件から証明したいことまで、すべてつながりました。</span>
-              <a className="primary" href={next.href}>{next.text}</a>
-            </div>
+            <Finished problem={problem} mode={mode} title="証明完成！">条件から証明したいことまで、すべてつながりました。</Finished>
           )}
         </section>
       </main>

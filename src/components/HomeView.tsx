@@ -1,62 +1,39 @@
-import { label } from '../core/statement';
-import { hrefOf, markOf, fitsMode, LADDER, setMode, stepOf, useMode, type Mode } from '../mode';
-import { CHAPTERS, PROBLEMS } from '../problems';
+import { clearedIn, firstOf, LEVELS, levelHref, levelOf, problemsOf, useMode } from '../mode';
 import { useCleared } from '../progress';
-import { FigureBoard } from './FigureBoard';
+import { classes } from './classes';
 
-/** 図ができあがったところから始める練習 */
-const READY: Mode[] = ['find', 'judge', 'plan', 'find-judge', 'build'];
-
+/** レベルの一覧。何をえらべばよいか迷わないよう、いちばん上のボタンだけで始められるようにする */
 export function HomeView() {
   const cleared = useCleared();
   const mode = useMode();
+  // 全部クリアしたレベルの続きは、次のレベル
+  const now = LEVELS.slice(levelOf(mode).no - 1).find((l) => clearedIn(cleared, l.id) < problemsOf(l.id).length) ?? levelOf(mode);
+  // 初めてのレベルは、先にやり方を見せる
+  const href = clearedIn(cleared, now.id) ? firstOf(now.id, cleared) : levelHref(now.id);
+  const begun = Object.keys(cleared).length > 0;
   return (
     <>
       <header className="top">
         <h1>証明パズル</h1>
-        <p>「これを証明するには、何がいえればいい？」と逆向きにたどって、問題文の条件までつなげるパズルです。つながると、証明文ができあがります。</p>
+        <p>図形の証明を、やさしいところから1つずつ練習します。レベルが上がると、できることが増えて、最後は自分で証明が書けるようになります。</p>
+        <a className="start" href={href}>{begun ? `つづきから（レベル${now.no}）` : `レベル${now.no}からはじめる`}</a>
       </header>
       <main className="home">
-        <section className="ladder" role="radiogroup" aria-label="練習の種類">
-          <h2>どこを練習する？</h2>
-          {LADDER.map((l) => (
-            <div key={l.title}>
-              <h3>{l.title}</h3>
-              <div>
-                {l.steps.map((s) => {
-                  const mine = PROBLEMS.filter((p) => fitsMode(p, s.id));
-                  return (
-                    <button key={s.id} type="button" role="radio" aria-checked={s.id === mode} onClick={() => setMode(s.id)}>
-                      {s.name}<small>{mine.filter((p) => cleared[p.id]?.includes(markOf(s.id))).length}/{mine.length}</small>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
-          <p>{stepOf(mode).about}</p>
-        </section>
-        {CHAPTERS.map((c) => ({ ...c, problems: c.problems.filter((p) => fitsMode(p, mode)) })).filter((c) => c.problems.length).map((c) => (
-          <section key={c.title}>
-            <h2>{c.title}</h2>
-            <ul className="problems">
-              {c.problems.map((p) => {
-                const done = cleared[p.id]?.includes(markOf(mode));
-                return (
-                  <li key={p.id}>
-                    <a className="card" href={hrefOf(p, mode)}>
-                      {/* 自分でかく前に、できあがりの図を見せない */}
-                      {(done || p.figureGivens || READY.includes(mode)) && <FigureBoard figure={p.figure} printed={p.figureGivens} />}
-                      <strong>{p.title}{done && <span className="done"> ✓ クリア</span>}</strong>
-                      {/* 証明までしない練習では、証明したいことは出さない */}
-                      {(mode === 'all' || mode === 'build') && <span className="prove">{label(p.solution.st)} を証明</span>}
-                    </a>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        ))}
+        <ol className="levels">
+          {LEVELS.map((l) => {
+            const [n, all] = [clearedIn(cleared, l.id), problemsOf(l.id).length];
+            return (
+              <li key={l.id}>
+                <a href={levelHref(l.id)} className={classes('level', begun && l === now && 'now', n === all && 'all')}>
+                  <strong>レベル{l.no}</strong>
+                  <span>{l.name}</span>
+                  <progress value={n} max={all} aria-label="クリアした問題" />
+                  <small>{n === all ? '✓ 全部クリア' : `${n} / ${all}問`}</small>
+                </a>
+              </li>
+            );
+          })}
+        </ol>
       </main>
     </>
   );

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Problem } from '../core/proof';
-import { harderOf, hrefOf, markOf, nextOf, stepOf, type Mode } from '../mode';
+import { clearedIn, LEVELS, levelHref, levelOf, markOf, nextOf, type Mode } from '../mode';
 import { useCleared } from '../progress';
 
 export interface ViewProps { problem: Problem; mode: Mode }
@@ -10,23 +10,26 @@ export function Bar({ problem, mode }: ViewProps) {
   const cleared = useCleared()[problem.id]?.includes(markOf(mode));
   return (
     <header className="bar">
-      <a href="#" className="back">問題一覧</a>
+      <a href={levelHref(mode)} className="back">レベル{levelOf(mode).no}</a>
       <h1>{problem.title}{cleared && <span aria-label="クリア済み"> ✓</span>}</h1>
-      {mode !== 'all' && <span className="mode">{stepOf(mode).name}</span>}
     </header>
   );
 }
 
-/** 練習が終わったときの表示。同じ練習の次の問題と、同じ問題での次の練習に進める */
+/** このくらいクリアしたら、残りがあっても、次のレベルへの入口を見せる */
+const ENOUGH = 3;
+
+/** 問題が終わったときの表示 */
 export function Finished({ problem, mode, title, children }: ViewProps & { title: string; children: ReactNode }) {
   const next = nextOf(problem, mode);
-  const harder = harderOf(problem, mode);
+  const enough = clearedIn(useCleared(), mode) >= ENOUGH;
+  const up = LEVELS[levelOf(mode).no];
   return (
     <div className="clear" role="status">
       <strong>{title}</strong>
       <span>{children}</span>
       <div className="next">
-        {harder && <a className="secondary" href={hrefOf(problem, harder.id)}>この問題で「{harder.name}」</a>}
+        {enough && up && next.href !== levelHref(up.id) && <a className="secondary" href={levelHref(up.id)}>レベル{up.no}へ進む</a>}
         <a className="primary" href={next.href}>{next.text}</a>
       </div>
     </div>
