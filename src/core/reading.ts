@@ -2,7 +2,7 @@ import { degrees, statementKey } from './figure';
 import { givens, S, type Problem, type Solution } from './proof';
 import { checkRule, rule, type RuleId } from './rules';
 import { fits, parse } from './statement';
-import { isDrawn, trianglesWith, type Shape } from './trace';
+import { trianglesWith, type Shape } from './trace';
 
 /** 図の読み取り方。合同を使わずにいえることだけを扱う */
 export interface Finder {
@@ -111,11 +111,18 @@ export function howToRead(p: Problem, st: string, r: RuleId): { finder: Finder; 
   return { finder, items: finder.count === 1 || s.kind === 'deg' ? [s.a] : [s.a, s.b] };
 }
 
-/** 次に見つけるとよいこと。そろっていれば null、先に問題文を読まないといえないときは 'conditions'。seen は、いまかけている図 */
-export function nextReading(p: Problem, found: Solution[], given = givens(p), seen = p.figure) {
-  const rest = readingSteps(p).filter((x) => !found.some((y) => sameAs(p, x.st)(y.st))).map((s) => howToRead(p, s.st, s.rule)!);
-  if (!rest.length) return null;
-  return rest.find((h) => h.items.every((i) => isDrawn(seen, h.finder.shape, i)) && 'found' in read(p, found, h.finder, h.items, given)) ?? ('conditions' as const);
+/** st を図からいうために、次に見つけること。先に問題文の条件が必要なら 'given'、図からはいえないなら null */
+export function stepTo(p: Problem, st: string, found: Solution[], given = givens(p)): { finder: Finder; items: string[] } | 'given' | null {
+  const target = readable(p).find((s) => sameAs(p, st)(s.st));
+  if (!target) return null;
+  const visit = (s: Solution): Solution | 'given' => {
+    for (const k of s.kids) {
+      if (k.rule === 'given' ? !given.some(sameAs(p, k.st)) : !found.some((f) => sameAs(p, k.st)(f.st))) return k.rule === 'given' ? 'given' : visit(k);
+    }
+    return s;
+  };
+  const next = visit(target);
+  return next === 'given' ? next : howToRead(p, next.st, next.rule);
 }
 
 /** 合同を使わなくてもいえるピースを、すべて見つけたもの */

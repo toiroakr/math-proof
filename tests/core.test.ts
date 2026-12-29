@@ -9,7 +9,7 @@ import {
 import { checkRule, rule, RULES, type RuleId } from '../src/core/rules';
 import { parse } from '../src/core/statement';
 import { markerOf, MARKERS, readMark } from '../src/core/marks';
-import { finderGroups, howToRead, nextReading, read, readable, readingSteps, FINDERS } from '../src/core/reading';
+import { finderGroups, howToRead, read, readable, readingSteps, stepTo, FINDERS } from '../src/core/reading';
 import { pickAt, pickKey, spotOf, targets } from '../src/core/pick';
 import { extend, triangles, whyNotShape } from '../src/core/trace';
 import { sketch, unread } from '../src/core/sketch';
@@ -52,11 +52,14 @@ const beyond = (p: Problem) => p.pieces.filter((st) => !readable(p).some((r) => 
 
 function readByHints(p: Problem): Solution[] {
   const found: Solution[] = [];
-  for (let h = nextReading(p, found); h; h = nextReading(p, found)) {
-    if (h === 'conditions') throw new Error(`${p.id}: 条件がそろっているのに進めない`);
-    const r = read(p, found, h.finder, h.items);
-    if ('error' in r) throw new Error(`${p.id} ${h.finder.name}: ${r.error}`);
-    found.push(r.found);
+  for (const { st } of readingSteps(p)) {
+    while (!found.some((f) => f.st === st)) {
+      const h = stepTo(p, st, found);
+      if (!h || h === 'given') throw new Error(`${p.id}: 条件がそろっているのに進めない`);
+      const r = read(p, found, h.finder, h.items);
+      if ('error' in r) throw new Error(`${p.id} ${h.finder.name}: ${r.error}`);
+      found.push(r.found);
+    }
   }
   return found;
 }
@@ -292,9 +295,10 @@ expect(readingSteps(p).slice(1).every((x) => x.rule === 'sameValue')).toBe(true)
     const p = byId('parallel');
     expect(read(p, [], by('alternate'), ['OAB', 'ODC'], [])).toHaveProperty('error');
     expect(read(p, [], by('alternate'), ['OAB', 'ODC'], ['AB∥CD'])).toHaveProperty('found');
-    expect(nextReading(p, [], [])).toBe('conditions');
+    expect(stepTo(p, '∠OAB=∠ODC', [], [])).toBe('given');
+    expect(stepTo(p, 'OB=OC', [])).toBeNull();
     // 条件がいらないことは、条件を集める前でもいえる
-    expect(nextReading(cross, [], [])).toMatchObject({ finder: { rule: 'vertical' } });
+    expect(stepTo(cross, '∠AOC=∠BOD', [], [])).toMatchObject({ finder: { rule: 'vertical' } });
   });
   it('図の印は、意味と場所の両方が合ったときだけ条件になる', () => {
     for (const p of PROBLEMS) {
@@ -311,6 +315,44 @@ expect(readingSteps(p).slice(1).every((x) => x.rule === 'sameValue')).toBe(true)
   });
   it('問題文から、条件と結論を取り出せる', () => {
     for (const p of PROBLEMS) expect(textParts(p).filter((t) => t.goal), p.id).toHaveLength(1);
+  });
+});
+
+describe('合同条件の仮説を立てる', () => {
+  const at = (id: string, tris: string, r: RuleId, placed: string[] = []) => {
+    const p = byId(id);
+    const root = start(p, 3);
+    const c = parse(p.solution.st).kind === 'cong' ? root : (putRule(root, p.solution.rule), root.kids[0]);
+    if (c !== root) putStatement(p, c, tris);
+    putRule(c, r);
+    for (const st of placed) putStatement(p, c.kids.find((k) => !k.st && whyNotStatement(k, st) === null)!, st, readable(p));
+    const open = c.kids.find((k) => !k.st)!;
+    return hint(p, root, { id: open.id, part: 'st' })!;
+  };
+  it('証明したいことが必要になる仮説は、行きづまる', () => {
+    expect(at('crossing', '△OAC≡△OBD', 'sss', ['OA=OB', 'OC=OD'])).toMatchObject({ stuck: true, ask: expect.stringMatching(/「AC=BD」.*いま証明しようとしていること/) });
+  });
+  it('いえないことや直角が必要になる仮説も、行きづまる', () => {
+    expect(at('numbers', '', 'sss')).toMatchObject({ stuck: true, ask: expect.stringContaining('「AC=DF」') });
+    expect(at('crossing', '△OAC≡△OBD', 'rhs')).toMatchObject({ stuck: true, ask: expect.stringContaining('直角') });
+  });
+  it('うまくいく仮説なら、足りないものを教える', () => {
+    expect(at('crossing', '△OAC≡△OBD', 'sas', ['OA=OB', 'OC=OD'])).toMatchObject({ piece: { st: '∠AOC=∠BOD' } });
+    // 模範解答とちがう三角形
+    expect(at('altitudes', '△ABD≡△ACE', 'rha', ['∠ADB=∠AEC=90°', 'AB=AC'])).toMatchObject({ piece: { st: '∠BAD=∠CAE' } });
+  });
+  it('入れたものが仮説の3つに合わないときは、入れかえをすすめる', () => {
+    const h = at('two-congruences', '△ABE≡△ADE', 'sas', ['BE=DE']);
+    expect(h).toMatchObject({ ask: expect.stringContaining('「BE=DE」は、この仮説の3つには') });
+    expect(h.stuck).toBeUndefined();
+    expect(at('two-congruences', '△ABE≡△ADE', 'sas', ['AB=AD', '∠BAE=∠DAE'])).toMatchObject({ piece: { st: 'AE=AE' } });
+  });
+  it('対応する順番がちがう三角形では、三角形から見直す', () => {
+    const p = byId('crossing');
+    const root = start(p, 3);
+    putRule(root, 'cpSide');
+    putStatement(p, root.kids[0], '△OAC≡△ODB');
+    expect(hint(p, root)).toMatchObject({ slot: { part: 'st' }, piece: { st: '△OAC≡△OBD' } });
   });
 });
 

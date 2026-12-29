@@ -1,6 +1,4 @@
 import type { Problem } from '../core/proof';
-import { isCalculation } from '../core/reading';
-import { reasonName } from '../core/rules';
 import { settledShapes } from '../core/sketch';
 import { label } from '../core/statement';
 import type { Notes } from '../notes';
@@ -24,15 +22,4 @@ export function GivenList({ problem, notes }: { problem: Problem; notes: Notes }
     ...notes.given.map((st) => ({ text: label(st), from: problem.figureGivens?.includes(st) ? '図の印' : '条件' })),
   ];
   return <div className="notes"><List title="読み取ったこと" rows={rows} /></div>;
-}
-
-/** 図からいえたことと、その理由 */
-export function FoundList({ notes }: { notes: Notes }) {
-  const rows = (calc: boolean) => notes.found.filter((s) => isCalculation(s.rule) === calc).map((s) => ({ text: label(s.st), from: reasonName(s.rule, s.st) }));
-  return (
-    <div className="notes">
-      <List title="計算で求めたこと" rows={rows(true)} />
-      <List title="等しいとわかったこと" rows={rows(false)} />
-    </div>
-  );
 }

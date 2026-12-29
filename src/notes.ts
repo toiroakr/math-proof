@@ -10,16 +10,19 @@ export interface Notes {
   shapes: string[];
   given: string[];
   goal: boolean;
+  /** どんな証明問題かを見分けたか */
+  kind: boolean;
+  /** 証明を組み立てながら、図から見つけたこと */
   found: Solution[];
 }
 
-export const NO_NOTES: Notes = { shapes: [], given: [], goal: false, found: [] };
+export const NO_NOTES: Notes = { shapes: [], given: [], goal: false, kind: false, found: [] };
 
-/** 集める3つのブロックに共通の受けわたし */
+/** 集める2つのブロックに共通の受けわたし */
 export interface CollectProps {
   problem: Problem;
   notes: Notes;
   onNotes: (n: Notes) => void;
-  /** 作業の上に置く、4つのブロック */
+  /** 作業の上に置く、3つのブロック */
   blocks: ReactNode;
 }

@@ -6,7 +6,6 @@ import { Blocks, type Block } from './Blocks';
 import { BuildTree } from './BuildTree';
 import { Question } from './Question';
 import { ReadConditions } from './ReadConditions';
-import { ReadFigure } from './ReadFigure';
 import { ReadGoal } from './ReadGoal';
 import { Restart } from './Restart';
 
@@ -53,16 +52,15 @@ export function PlayView({ problem }: { problem: Problem }) {
           <section className="work panel">
             {blocks}
             <p className="guide" role="status">
-              {active === null ? 'どのブロックからでも始められます。えらんで、中身を集めましょう。'
-                : '何を証明するのかが決まると、組み立てを始められます。先に「証明したいこと」をえらびましょう。'}
+              {active === null ? 'まず、問題文をざっと読みましょう。何を証明する問題ですか？'
+                : '何を証明するのかが決まると、始められます。先に「証明したいこと」をえらびましょう。'}
             </p>
           </section>
         </main>
       )}
       {active === 'given' && <ReadConditions {...work} />}
       {active === 'goal' && <ReadGoal {...work} />}
-      {active === 'figure' && <ReadFigure {...work} onOpen={open} />}
-      {started && <div hidden={active !== 'proof'}><BuildTree problem={problem} notes={notes} blocks={blocks} onOpen={open} /></div>}
+      {started && <div hidden={active !== 'proof'}><BuildTree {...work} onOpen={open} /></div>}
       {(notes.given.length > 0 || notes.shapes.length > 0 || notes.goal || notes.found.length > 0) && <Restart onRestart={restart} />}
     </>
   );

@@ -3,9 +3,9 @@ import { label } from '../core/statement';
 import type { Notes } from '../notes';
 import { classes } from './classes';
 
-export type Block = 'given' | 'goal' | 'figure' | 'proof';
+export type Block = 'goal' | 'given' | 'proof';
 export const BLOCK_NAME: Record<Block, string> = {
-  given: '問題文からわかること', goal: '証明したいこと', figure: '図からいえること', proof: '証明',
+  goal: '証明したいこと', given: '問題文からわかること', proof: '証明',
 };
 
 interface Props {
@@ -16,12 +16,11 @@ interface Props {
   onOpen: (b: Block) => void;
 }
 
-/** はじめから置いてある4つのブロック。どれからでも選べて、集めたことが中に入っていく */
+/** はじめから置いてある3つのブロック。どれからでも選べて、集めたことが中に入っていく */
 export function Blocks({ problem, notes, active, started, onOpen }: Props) {
   const inside: Record<Block, string[]> = {
     given: notes.given.map(label),
     goal: notes.goal ? [label(problem.solution.st)] : [],
-    figure: notes.found.map((s) => label(s.st)),
     proof: started ? ['組み立て中'] : [],
   };
   return (

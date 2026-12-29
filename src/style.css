@@ -140,7 +140,7 @@ button { -webkit-tap-highlight-color: transparent; font: inherit; color: inherit
 .errors { color: var(--bad); font-size: 15px; line-height: 1.5; margin-top: 6px; }
 
 /* はじめから置いてあるブロック */
-.blocks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 16px; scroll-margin-top: 8px; }
+.blocks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; scroll-margin-top: 8px; }
 .block { display: flex; flex-direction: column; gap: 2px; min-height: 64px; min-width: 0; padding: 7px 10px; text-align: left; border: 2.5px solid var(--fact-edge); border-radius: 12px; background: var(--fact); }
 .block b { font-size: 14px; }
 .block span { font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; }
@@ -214,6 +214,7 @@ button { -webkit-tap-highlight-color: transparent; font: inherit; color: inherit
 
 @media (max-width: 799px) {
   .blocks { grid-template-columns: 1fr 1fr; gap: 7px; margin-bottom: 10px; }
+  .block.proof { grid-column: 1 / 3; min-height: 0; flex-direction: row; align-items: center; gap: 12px; }
   .block { min-height: 52px; padding: 4px 9px; gap: 0; }
   .block span { font-size: 14px; }
   /* 固定するのは、ツリーの画面の細いピース置き場だけにする */
