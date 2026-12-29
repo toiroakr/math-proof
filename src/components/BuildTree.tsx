@@ -15,7 +15,7 @@ import { markCleared } from '../progress';
 import type { Block } from './Blocks';
 import { classes } from './classes';
 import { ProofGraph } from './ProofGraph';
-import { ProofText } from './ProofText';
+import { ProofText, type Phase } from './ProofText';
 import { Question } from './Question';
 import { TraceInput } from './TraceInput';
 import { useDrag } from './useDrag';
@@ -45,6 +45,9 @@ function nextStep(problem: Problem) {
 }
 
 /** 集めた手札を使って、結論からツリーを組む */
+/** ボタンを押したときの、パズルと証明文の切りかえ。動いている途中なら最後までとばす */
+const NEXT_PHASE: Record<Phase, Phase> = { puzzle: 'toText', toText: 'text', text: 'toPuzzle', toPuzzle: 'puzzle' };
+
 export function BuildTree({ problem, notes, blocks, onOpen }: {
   problem: Problem; notes: Notes; blocks: ReactNode; onOpen: (b: Block) => void;
 }) {
@@ -54,6 +57,8 @@ export function BuildTree({ problem, notes, blocks, onOpen }: {
   const [message, setMessage] = useState('');
   /** 完成したあと、証明文とパズルの対応を見せるために光らせるノード */
   const [lit, setLit] = useState<string[]>([]);
+  /** 完成したあと、パズルと証明文のどちらを見せているか */
+  const [phase, setPhase] = useState<Phase>('puzzle');
   const [looking, setLooking] = useState<string | null>(null);
   const [nudge, setNudge] = useState<{ hint: Hint; glow: boolean } | null>(null);
 
@@ -108,13 +113,6 @@ export function BuildTree({ problem, notes, blocks, onOpen }: {
     setLooking(null);
     setLit([]);
     tracer.clear();
-  }
-
-  /** 対応する部分を光らせ、画面の外にあれば見えるところまで動かす */
-  function light(keys: string[], target = '.graph .lit'): void {
-    setLit(keys);
-    setLooking(keys.length ? find(root, parseInt(keys[0], 10))?.st ?? null : null);
-    if (keys.length) requestAnimationFrame(() => document.querySelector(target)?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' }));
   }
 
   /** core の操作はツリーを直接書きかえるので、複製に対して行う */
@@ -240,12 +238,19 @@ export function BuildTree({ problem, notes, blocks, onOpen }: {
           <p className="lead">証明したいことから逆向きに「それをいうには何が必要？」と考えて、証明を組み立てましょう。</p>
           <ProofGraph
             root={root} printed={problem.figureGivens ?? []} sel={status.proven ? null : sel} status={status} lit={lit} onLook={setLooking}
+            covered={phase === 'text'} moving={phase === 'toText' || phase === 'toPuzzle'}
+            cover={status.proven && <ProofText lines={lines} phase={phase} onPhase={setPhase} lit={lit} onLight={setLit} />}
             onSelect={(slot) => {
               const key = `${slot.id}:${slot.part}`;
-              if (status.proven) { light(lit.includes(key) ? [] : [key], '.answer .lit'); return; }
+              if (status.proven) { setLit(lit.includes(key) ? [] : [key]); return; }
               setSel(slot); setLooking(null); setMessage(''); tracer.clear();
             }}
           >
+            {status.proven && (
+              <button type="button" className="turn" onClick={() => setPhase(NEXT_PHASE[phase])}>
+                {phase === 'puzzle' ? '証明文にする' : phase === 'text' ? 'パズルにもどす' : 'とばす'}
+              </button>
+            )}
             <button type="button" disabled={!history.length} onClick={reset}>証明を消す</button>
             {removable && <button type="button" onClick={remove}>はずす</button>}
           </ProofGraph>
@@ -254,7 +259,7 @@ export function BuildTree({ problem, notes, blocks, onOpen }: {
               {errors.map(([id, msg]) => <li key={id}><b>{label(find(root, id)!.st!)}</b>：{msg}</li>)}
             </ul>
           )}
-          {status.proven && <ProofText lines={lines} lit={lit} onLight={light} />}
+          {phase === 'text' && <p className="tip">気になるところをタップしてから「パズルにもどす」を押すと、パズルのどこにあたるかがわかります。</p>}
           {status.proven && (
             <div className="clear" role="status">
               <strong>証明完成！</strong>

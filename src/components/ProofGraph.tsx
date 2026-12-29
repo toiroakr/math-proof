@@ -13,6 +13,12 @@ interface Props {
   lit: string[];
   onSelect: (slot: Slot) => void;
   onLook: (st: string | null) => void;
+  /** 同じ枠の中に重ねる証明文 */
+  cover?: ReactNode;
+  /** 文章になっている間は、パズルをかくす */
+  covered: boolean;
+  /** パズルから文章へ動いている間は、拡大・縮小できない */
+  moving: boolean;
   /** 拡大・縮小の横に並べるボタン */
   children?: ReactNode;
 }
@@ -21,7 +27,7 @@ interface Props {
 const READABLE = 0.88;
 const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
 
-export function ProofGraph({ root, printed, sel, status, lit, onSelect, onLook, children }: Props) {
+export function ProofGraph({ root, printed, sel, status, lit, onSelect, onLook, cover, covered, moving, children }: Props) {
   const graph = useMemo(() => layout(root), [root]);
   const view = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 800, h: 480 });
@@ -68,52 +74,57 @@ export function ProofGraph({ root, printed, sel, status, lit, onSelect, onLook, 
 
   return (
     <div className="graph">
-      <div className="view" ref={view} onPointerDown={grab} onPointerMove={move} onPointerUp={release} onPointerCancel={release}>
-        <div className="sheet" style={{ width: graph.w * scale, height: graph.h * scale }}>
-          <div className="stage" style={{ width: graph.w, height: graph.h, transform: `scale(${scale})` }}>
-            <svg width={graph.w} height={graph.h} aria-hidden="true">
-              <defs>
-                {['wait', 'ok'].map((id) => (
-                  <marker key={id} id={`arrow-${id}`} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-                    <path d="M0 0L10 5L0 10z" className={id} />
-                  </marker>
-                ))}
-              </defs>
-              {graph.edges.map((e) => {
-                const state = status.done.has(parseInt(e.from, 10)) ? 'ok' : 'wait';
-                return <path key={`${e.from}>${e.to}`} d={e.d} className={`edge ${state}`} markerEnd={`url(#arrow-${state})`} />;
-              })}
-            </svg>
-            {graph.nodes.map(({ key, part, node, text, x, y, w, h }) => (
-              <button
-                key={key} type="button" data-slot={key} aria-pressed={key === picked || lit.includes(key)}
-                className={classes(
-                  'node', part,
-                  !(part === 'st' ? node.st : node.rule) && 'empty',
-                  node.kind === 'goal' && 'goal',
-                  status.done.has(node.id) && 'done',
-                  part === 'st' && status.errors.has(node.id) && 'bad',
-                  key === picked && 'picked',
-                  lit.length > 0 && (lit.includes(key) ? 'lit' : 'faint'),
-                )}
-                style={{ left: x, top: y, width: w, height: h }}
-                onClick={() => onSelect({ id: node.id, part })}
-                onPointerEnter={() => onLook(node.st)} onPointerLeave={() => onLook(null)}
-              >
-                {part === 'st' && node.kind === 'goal' && <small>証明したいこと</small>}
-                {part === 'st' && node.rule === 'given' && <small>{node.st && printed.includes(node.st) ? '図の印より' : '条件'}</small>}
-                <span>{text}</span>
-              </button>
-            ))}
+      <div className="area">
+        <div className={classes('view', covered && 'covered')} ref={view} onPointerDown={grab} onPointerMove={move} onPointerUp={release} onPointerCancel={release}>
+          <div className="sheet" style={{ width: graph.w * scale, height: graph.h * scale }}>
+            <div className="stage" style={{ width: graph.w, height: graph.h, transform: `scale(${scale})` }}>
+              <svg width={graph.w} height={graph.h} aria-hidden="true">
+                <defs>
+                  {['wait', 'ok'].map((id) => (
+                    <marker key={id} id={`arrow-${id}`} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                      <path d="M0 0L10 5L0 10z" className={id} />
+                    </marker>
+                  ))}
+                </defs>
+                {graph.edges.map((e) => {
+                  const state = status.done.has(parseInt(e.from, 10)) ? 'ok' : 'wait';
+                  return <path key={`${e.from}>${e.to}`} d={e.d} className={`edge ${state}`} markerEnd={`url(#arrow-${state})`} />;
+                })}
+              </svg>
+              {graph.nodes.map(({ key, part, node, text, x, y, w, h }) => (
+                <button
+                  key={key} type="button" data-slot={key} aria-pressed={key === picked || lit.includes(key)}
+                  className={classes(
+                    'node', part,
+                    !(part === 'st' ? node.st : node.rule) && 'empty',
+                    node.kind === 'goal' && 'goal',
+                    status.done.has(node.id) && 'done',
+                    part === 'st' && status.errors.has(node.id) && 'bad',
+                    key === picked && 'picked',
+                    lit.length > 0 && (lit.includes(key) ? 'lit' : 'faint'),
+                  )}
+                  style={{ left: x, top: y, width: w, height: h }}
+                  onClick={() => onSelect({ id: node.id, part })}
+                  onPointerEnter={() => onLook(node.st)} onPointerLeave={() => onLook(null)}
+                >
+                  {part === 'st' && node.kind === 'goal' && <small>証明したいこと</small>}
+                  {part === 'st' && node.rule === 'given' && <small>{node.st && printed.includes(node.st) ? '図の印より' : '条件'}</small>}
+                  <span>{text}</span>
+                </button>
+              ))}
+            </div>
           </div>
         </div>
+        {cover}
       </div>
       <div className="zoom">
         {children}
-        <i />
-        <button type="button" aria-label="縮小" onClick={() => step(1 / 1.25)}>−</button>
-        <button type="button" aria-label="拡大" onClick={() => step(1.25)}>＋</button>
-        <button type="button" onClick={() => setZoom(scale === whole ? Math.max(READABLE, whole) : whole)}>{scale === whole && whole < READABLE ? 'もとの大きさ' : '全体を見る'}</button>
+        {!covered && !moving && <>
+          <i />
+          <button type="button" className="by" aria-label="縮小" onClick={() => step(1 / 1.25)}>−</button>
+          <button type="button" className="by" aria-label="拡大" onClick={() => step(1.25)}>＋</button>
+          <button type="button" onClick={() => setZoom(scale === whole ? Math.max(READABLE, whole) : whole)}>{scale === whole && whole < READABLE ? 'もとの大きさ' : '全体を見る'}</button>
+        </>}
       </div>
     </div>
   );
