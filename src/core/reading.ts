@@ -2,7 +2,7 @@ import { degrees, statementKey } from './figure';
 import { givens, S, type Problem, type Solution } from './proof';
 import { checkRule, rule, type RuleId } from './rules';
 import { fits, parse } from './statement';
-import { trianglesWith, type Shape } from './trace';
+import { isDrawn, trianglesWith, type Shape } from './trace';
 
 /** 図の読み取り方。合同を使わずにいえることだけを扱う */
 export interface Finder {
@@ -98,7 +98,7 @@ export function read(p: Problem, found: Solution[], f: Finder, items: string[], 
     errors.add(e.msg);
   }
   if (f.rule === 'angleSum') return { error: 'この角をふくむ三角形で、残り2つの角がまだわかっていません。' };
-  if (!errors.size) return { error: `「${f.name}」は、いまわかっている条件からはいえません。` };
+  if (!errors.size) return { error: `「${f.name}」は、いまわかっていることからはいえません。` };
   return { error: errors.size === 1 ? [...errors][0] : `これは「${f.name}」にはなっていません。` };
 }
 
@@ -111,11 +111,11 @@ export function howToRead(p: Problem, st: string, r: RuleId): { finder: Finder; 
   return { finder, items: finder.count === 1 || s.kind === 'deg' ? [s.a] : [s.a, s.b] };
 }
 
-/** 次に見つけるとよいこと。そろっていれば null、先に条件を集めないといえないときは 'conditions' */
-export function nextReading(p: Problem, found: Solution[], given = givens(p)) {
+/** 次に見つけるとよいこと。そろっていれば null、先に問題文を読まないといえないときは 'conditions'。seen は、いまかけている図 */
+export function nextReading(p: Problem, found: Solution[], given = givens(p), seen = p.figure) {
   const rest = readingSteps(p).filter((x) => !found.some((y) => sameAs(p, x.st)(y.st))).map((s) => howToRead(p, s.st, s.rule)!);
   if (!rest.length) return null;
-  return rest.find((h) => 'found' in read(p, found, h.finder, h.items, given)) ?? ('conditions' as const);
+  return rest.find((h) => h.items.every((i) => isDrawn(seen, h.finder.shape, i)) && 'found' in read(p, found, h.finder, h.items, given)) ?? ('conditions' as const);
 }
 
 /** 合同を使わなくてもいえるピースを、すべて見つけたもの */

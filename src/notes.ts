@@ -6,12 +6,14 @@ import type { Problem, Solution } from './core/proof';
  * 毎回、条件を見つけるところから解いてほしいので、保存はしない。
  */
 export interface Notes {
+  /** 「△ABCで」のように、図の形だけを決めるところのうち、読んだもの */
+  shapes: string[];
   given: string[];
   goal: boolean;
   found: Solution[];
 }
 
-export const NO_NOTES: Notes = { given: [], goal: false, found: [] };
+export const NO_NOTES: Notes = { shapes: [], given: [], goal: false, found: [] };
 
 /** 集める3つのブロックに共通の受けわたし */
 export interface CollectProps {

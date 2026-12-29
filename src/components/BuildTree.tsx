@@ -7,7 +7,9 @@ import {
 } from '../core/proof';
 import { isReadingRule, readable } from '../core/reading';
 import { rule, type RuleId } from '../core/rules';
+import { sketch } from '../core/sketch';
 import { label, parse } from '../core/statement';
+import { isDrawn } from '../core/trace';
 import { writeup } from '../core/writeup';
 import { PROBLEMS } from '../problems';
 import type { Notes } from '../notes';
@@ -49,7 +51,7 @@ function nextStep(problem: Problem) {
 /** ボタンを押したときの、パズルと証明文の切りかえ。動いている途中なら最後までとばす */
 const NEXT_PHASE: Record<Phase, Phase> = { puzzle: 'toText', toText: 'text', text: 'toPuzzle', toPuzzle: 'puzzle' };
 
-/** 「わかっている条件」と「図からいえること」から選んで、証明したいことからツリーを組む */
+/** 「問題文からわかること」と「図からいえること」から選んで、証明したいことからツリーを組む */
 export function BuildTree({ problem, notes, blocks, onOpen }: {
   problem: Problem; notes: Notes; blocks: ReactNode; onOpen: (b: Block) => void;
 }) {
@@ -79,7 +81,22 @@ export function BuildTree({ problem, notes, blocks, onOpen }: {
     : readable(problem).some((r) => same(st)(r.st)) ? 'figure' : 'prove');
   const want = nudge?.glow && nudge.hint.piece && 'st' in nudge.hint.piece ? nudge.hint.piece.st : null;
   const target = want ? parse(want) : null;
-  const missing = !want || target?.kind === 'cong' || inHand(want) ? null : whereIs(want);
+  /** いまかけている図。さわれるのは、読み取ったところだけ */
+  const seen = useMemo(() => sketch(problem, notes), [problem, notes]);
+  /** △≡△ や等しい辺・角を、いまの図の上で選べるか */
+  const drawn = (st: string) => {
+    const s = parse(st);
+    if (s.kind !== 'cong' && s.kind !== 'seg' && s.kind !== 'ang') return true;
+    const shape = s.kind === 'cong' ? 'tri' : s.kind;
+    return isDrawn(seen, shape, s.a) && isDrawn(seen, shape, s.b);
+  };
+  const whither = () => {
+    if (!want || inHand(want)) return null;
+    if (target!.kind === 'cong') return drawn(want) ? null : 'given';
+    const where = whereIs(want);
+    return where === 'prove' && !drawn(want) ? 'given' : where;
+  };
+  const missing = whither();
   const selNode = sel && find(root, sel.id);
   const errors = [...status.errors];
   const removable = !!selNode && (sel.part === 'st'
@@ -192,23 +209,23 @@ export function BuildTree({ problem, notes, blocks, onOpen }: {
   // 「△≡△」の空きは、図をなぞって作る
   const tracing = sel?.part === 'st' && selNode?.kind === 'cong' && !selNode.lockSt && !status.proven;
   const tracer = useTrace(
-    problem.figure,
+    seen,
     tracing,
-    target?.kind === 'cong' ? [target.a, target.b] : null,
+    target?.kind === 'cong' && !missing ? [target.a, target.b] : null,
     ([a, b]) => place({ st: `△${a}≡△${b}` }),
   );
   // 合同を示してはじめていえることは、図の辺や角をタップして自分で書く
   const shape = sel?.part === 'st' && !selNode?.lockSt && (selNode?.kind === 'seg' || selNode?.kind === 'ang') ? selNode.kind : null;
   const picking = proving && !!shape;
   const picker = usePick(
-    problem.figure, picking ? { shape: shape!, count: 2 } : null,
+    seen, picking ? { shape: shape!, count: 2 } : null,
     missing === 'prove' && target?.kind === shape && target && 'b' in target ? [target.a, target.b] : null,
     () => setMessage(''),
     ([a, b]) => {
       const written = shape === 'seg' ? `${a}=${b}` : `∠${a}=∠${b}`;
       const st = inHand(written) ?? problem.pieces.find(same(written)) ?? written;
       const where = inHand(st) ? null : whereIs(st);
-      if (where === 'given') setMessage('それは、合同を使わなくてもわかっています。「わかっている条件」に集めてから使いましょう。');
+      if (where === 'given') setMessage('それは、合同を使わなくてもわかっています。「問題文からわかること」に集めてから使いましょう。');
       else if (where === 'figure') setMessage('それは、合同を使わなくてもいえます。「図からいえること」に集めてから使いましょう。');
       else place({ st });
     },
@@ -250,9 +267,9 @@ export function BuildTree({ problem, notes, blocks, onOpen }: {
     : sel?.part === 'why' && selNode?.st && parse(selNode.st).kind === 'cong' ? 'どの合同条件を使って、合同をいいますか？'
     : sel?.part === 'why' ? 'なぜそれがいえるのか、根拠をえらびましょう。'
     : picking ? `合同を使って等しいといいたい${shape === 'seg' ? '辺' : '角'}を、図で2つタップしましょう。`
-    : ![...given, ...found].some((st) => fits(selNode, { st }) && !used.has(st)) ? 'ここに入るものが手元にないようです。条件や、図からいえることを探しましょう。'
-    : 'わかっている条件か、図からいえることからえらびましょう。';
-  const lack = missing === 'given' ? 'それは、まだ集めていません。わかっている条件を探しましょう。'
+    : ![...given, ...found].some((st) => fits(selNode, { st }) && !used.has(st)) ? 'ここに入るものが手元にないようです。問題文からわかることや、図からいえることを探しましょう。'
+    : '問題文からわかることか、図からいえることからえらびましょう。';
+  const lack = missing === 'given' ? (want && !drawn(want) ? 'それは、まだ図にかいていません。問題文を読みましょう。' : 'それは、まだ集めていません。問題文からわかることを探しましょう。')
     : missing === 'figure' ? 'それは、まだ集めていません。図からいえることを探しましょう。'
     : missing === 'prove' && !picking ? 'それは、条件や図だけではいえません。合同を使って示しましょう。' : null;
   /** 集めたことを並べる。いまの空きに入るものを先にする */
@@ -320,7 +337,10 @@ export function BuildTree({ problem, notes, blocks, onOpen }: {
               : <button type="button" disabled={!history.length} onClick={undo}>もどす</button>}
           </div>
           <div className="pieces">
-            {tracing ? <TraceInput tracer={tracer} figure={problem.figure} /> : picking ? <PickInput picker={picker} /> : (
+            {tracing ? <>
+              <TraceInput tracer={tracer} figure={seen} />
+              {missing === 'given' && <button type="button" className="piece more glow" onClick={() => onOpen('given')}>問題文を読む</button>}
+            </> : picking ? <PickInput picker={picker} /> : (
               <div className="sources">
                 {source('given', given)}
                 {source('figure', found)}

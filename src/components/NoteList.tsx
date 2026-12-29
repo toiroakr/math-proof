@@ -4,27 +4,30 @@ import { reasonName } from '../core/rules';
 import { label } from '../core/statement';
 import type { Notes } from '../notes';
 
-type Row = { st: string; from: string };
+type Row = { text: string; from: string };
 
 function List({ title, rows }: { title: string; rows: Row[] }) {
   if (!rows.length) return null;
   return (
     <section>
       <h2>{title}</h2>
-      <ul>{rows.map((r) => <li key={r.st}><b>{label(r.st)}</b><span>{r.from}</span></li>)}</ul>
+      <ul>{rows.map((r) => <li key={r.text}><b>{r.text}</b><span>{r.from}</span></li>)}</ul>
     </section>
   );
 }
 
-/** 見つけた条件と、それが書いてあった場所 */
+/** 問題文と図から読み取ったこと */
 export function GivenList({ problem, notes }: { problem: Problem; notes: Notes }) {
-  const rows = notes.given.map((st) => ({ st, from: problem.figureGivens?.includes(st) ? '図の印' : '問題文' }));
-  return <div className="notes"><List title="見つけた条件" rows={rows} /></div>;
+  const rows = [
+    ...notes.shapes.map((t) => ({ text: t.replace(/[でのに]$/, ''), from: '図の形' })),
+    ...notes.given.map((st) => ({ text: label(st), from: problem.figureGivens?.includes(st) ? '図の印' : '条件' })),
+  ];
+  return <div className="notes"><List title="読み取ったこと" rows={rows} /></div>;
 }
 
 /** 図からいえたことと、その理由 */
 export function FoundList({ notes }: { notes: Notes }) {
-  const rows = (calc: boolean) => notes.found.filter((s) => isCalculation(s.rule) === calc).map((s) => ({ st: s.st, from: reasonName(s.rule, s.st) }));
+  const rows = (calc: boolean) => notes.found.filter((s) => isCalculation(s.rule) === calc).map((s) => ({ text: label(s.st), from: reasonName(s.rule, s.st) }));
   return (
     <div className="notes">
       <List title="計算で求めたこと" rows={rows(true)} />

@@ -13,6 +13,9 @@ export function connected(fig: Figure, p: string, q: string): boolean {
   });
 }
 
+/** その辺、角、三角形が、図にかいてあるか */
+export const isDrawn = (fig: Figure, shape: Shape, item: string) => [...item].every((c) => c in fig.points) && whyNotShape(fig, shape, item) === null;
+
 /** なぞっている形に点を足す。直線の途中で通りすぎた点は、先の点に置きかえる */
 export function extend(fig: Figure, item: string, c: string, max = 3): string {
   if (item.includes(c)) return item;

@@ -1,16 +1,17 @@
 import { useState } from 'react';
 import { MARKERS, markerOf, readMark, type Marker } from '../core/marks';
-import { textParts, type TextPart } from '../core/proof';
+import type { TextPart } from '../core/proof';
+import { shapesUpTo, unread } from '../core/sketch';
 import { label } from '../core/statement';
 import type { CollectProps } from '../notes';
 import { classes } from './classes';
 import { GivenList } from './NoteList';
 import { pickText } from './pickText';
-import { Question } from './Question';
+import { lineOf, Question } from './Question';
 import { PickInput } from './PickInput';
 import { usePick } from './usePick';
 
-/** 問題文と図の印から、わかっている条件を見つける。集め残しがあっても、いつでもほかのブロックへ移れる */
+/** 問題文を読んで、図をかきながら条件を見つける。図に条件が書いてある問題では、印も読む。集め残しがあっても、いつでもほかのブロックへ移れる */
 export function ReadConditions({ problem, notes, onNotes, blocks }: CollectProps) {
   const [message, setMessage] = useState('');
   const [marker, setMarker] = useState<Marker | null>(null);
@@ -18,16 +19,15 @@ export function ReadConditions({ problem, notes, onNotes, blocks }: CollectProps
   const [level, setLevel] = useState(0);
 
   const onFigure = problem.figureGivens ?? [];
-  const has = (t: TextPart) => !!t.sts?.every((s) => notes.given.includes(s));
-  const textLeft = textParts(problem).filter((t) => t.sts && !has(t));
+  const textLeft = unread(problem, notes);
   const figureLeft = onFigure.filter((s) => !notes.given.includes(s));
   const left = textLeft.length + figureLeft.length;
   // ヒントは、文の条件がそろってから図の印に進む。印を読んでいる途中なら、その印を優先する
   const mark = figureLeft.map(markerOf).find((m) => m.marker === marker) ?? figureLeft.map(markerOf)[0];
 
-  const add = (sts: string[]) => {
-    onNotes({ ...notes, given: [...notes.given, ...sts] });
-    setMessage(`見つけました！ ${sts.map(label).join('、')}`);
+  const add = (sts: string[], shapes: string[] = []) => {
+    onNotes({ ...notes, given: [...notes.given, ...sts], shapes: [...new Set([...notes.shapes, ...shapes])] });
+    setMessage(sts.length ? `見つけました！ ${sts.map(label).join('、')}` : '読み取ったところまで、図をかきました。');
     setLevel(0);
   };
 
@@ -51,15 +51,15 @@ export function ReadConditions({ problem, notes, onNotes, blocks }: CollectProps
 
   const pick = (t: TextPart) => {
     setLevel(0);
-    if (t.goal) setMessage(`「${t.text}」は、これから証明することです。わかっている条件ではありません。`);
+    if (t.goal) setMessage(`「${t.text}」は、これから証明することです。まだわかっていません。`);
     else if (!t.sts && onFigure.length && /印|等しい/.test(t.text)) setMessage('どこが等しいかは、図の印を見るとわかります。下から「図の印の読み方」をえらびましょう。');
-    else if (!t.sts) setMessage(`「${t.text}」だけでは、条件になりません。等しい、平行、中点など、何かがいえるところを探しましょう。`);
-    else if (has(t)) setMessage('それは、もう見つけています。');
-    else add(t.sts);
+    else if (!t.sts && !t.draws) setMessage(`「${t.text}」だけでは、図も条件も決まりません。図の形や、等しい、平行、中点などが書いてあるところを探しましょう。`);
+    else if (lineOf(notes, t)) setMessage('それは、もう読み取っています。');
+    else add(t.sts ?? [], problem.figureGivens ? [] : shapesUpTo(problem, t));
   };
 
   const askHint = () => {
-    if (!left) { setMessage('この問題の条件は、もう全部見つけています。'); return; }
+    if (!left) { setMessage('問題文からわかることは、もう全部読み取っています。'); return; }
     setMessage('');
     if (marker && mark) {
       if (marker === mark.marker) { if (level < 3 && !picker.onTrack(mark.items)) picker.clear(); setLevel(3); } else { setMarker(null); picker.clear(); setLevel(2); }
@@ -68,19 +68,21 @@ export function ReadConditions({ problem, notes, onNotes, blocks }: CollectProps
 
   const prompt = marker ? marker.ask
     : onFigure.length ? '問題文か図から、条件を集めましょう。問題文は、書いてあるところをタップします。'
-    : '問題文の、条件が書いてあるところをタップしましょう。';
-  const clue = textLeft.length ? '「＝」や「∥」のほかに、「中点」「二等分線」「垂線」「正三角形」のような言葉も条件になります。'
+    : '問題文をタップすると、わかったところまで図ができていきます。';
+  const clue = textLeft.length ? (textLeft[0].sts
+    ? '「＝」や「∥」のほかに、「中点」「二等分線」「垂線」「正三角形」のような言葉も条件になります。'
+    : '「△ABC」「線分AB」「点Oで交わる」のような言葉から、図の形がわかります。')
     : level === 1 ? '図の中に、まだ読んでいない白い印や数値があります。' : `図に「${mark?.marker.name}」があります。`;
 
   return (
     <main className="play">
       <Question
-        problem={problem} marks={notes.given} pick={picker.board}
-        phrase={pickText(pick, (t) => classes(has(t) && 'cond', t.goal && notes.goal && 'goal', level === 2 && !!t.sts && t.text === textLeft[0]?.text && 'glow'))}
+        problem={problem} notes={notes} marks={notes.given} pick={picker.board}
+        phrase={pickText(pick, (t) => classes(lineOf(notes, t), level === 2 && t.text === textLeft[0]?.text && 'glow'))}
       />
       <section className="work panel">
         {blocks}
-        <h2 className="title">わかっている条件は？</h2>
+        <h2 className="title">{onFigure.length ? '問題文と図からわかることは？' : '問題文からわかることは？'}</h2>
         <div className="talk">
           <p role="status">
             {picker.error || message || (level && left && !marker ? clue : prompt)}
@@ -88,7 +90,7 @@ export function ReadConditions({ problem, notes, onNotes, blocks }: CollectProps
           <button type="button" className="hint" onClick={askHint}>{level === 1 ? 'もっとヒント' : 'ヒント'}</button>
           {marker && <button type="button" onClick={() => choose(null)}>読み方をかえる</button>}
         </div>
-        {!notes.given.length && !onFigure.length && (
+        {!notes.given.length && !notes.shapes.length && !onFigure.length && (
           <p className="example">
             <b>例</b>
             <span>△PQRで、<mark>PQ=PR<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11V4.5a1.5 1.5 0 0 1 3 0V10l5.6 1.2a2 2 0 0 1 1.6 2.3L18.3 19a3 3 0 0 1-3 2.5h-3.6a3 3 0 0 1-2.4-1.2L5.5 15.2a1.5 1.5 0 0 1 2.3-1.9L9 14.5z" /></svg></mark>のとき…</span>

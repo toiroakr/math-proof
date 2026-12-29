@@ -5,7 +5,7 @@ import { classes } from './classes';
 
 export type Block = 'given' | 'goal' | 'figure' | 'proof';
 export const BLOCK_NAME: Record<Block, string> = {
-  given: 'わかっている条件', goal: '証明したいこと', figure: '図からいえること', proof: '証明',
+  given: '問題文からわかること', goal: '証明したいこと', figure: '図からいえること', proof: '証明',
 };
 
 interface Props {
@@ -19,7 +19,7 @@ interface Props {
 /** はじめから置いてある4つのブロック。どれからでも選べて、集めたことが中に入っていく */
 export function Blocks({ problem, notes, active, started, onOpen }: Props) {
   const inside: Record<Block, string[]> = {
-    given: notes.given.map(label),
+    given: notes.given.length ? notes.given.map(label) : notes.shapes.length ? ['図の形'] : [],
     goal: notes.goal ? [label(problem.solution.st)] : [],
     figure: notes.found.map((s) => label(s.st)),
     proof: started ? ['組み立て中'] : [],

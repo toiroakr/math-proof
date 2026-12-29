@@ -2,8 +2,8 @@ import type { ReactNode } from 'react';
 import type { TextPart } from '../core/proof';
 import { classes } from './classes';
 
-/** 条件でも結論でもない部分も、タップできるようにする。答えの場所を見た目で教えないため */
-const chunks = (t: TextPart): TextPart[] => (t.sts || t.goal ? [t]
+/** 図や条件にならない部分も、タップできるようにする。答えの場所を見た目で教えないため */
+const chunks = (t: TextPart): TextPart[] => (t.sts || t.goal || t.draws ? [t]
   : (t.text.match(/[^、。]+|[、。]/g) ?? []).map((text) => ({ text })));
 
 /** 問題文のどこでもタップできる表示を作る。見た目はふつうの文章のままにする */

@@ -12,6 +12,7 @@ import { markerOf, MARKERS, readMark } from '../src/core/marks';
 import { finderGroups, howToRead, nextReading, read, readable, readingSteps, FINDERS } from '../src/core/reading';
 import { pickAt, pickKey, spotOf, targets } from '../src/core/pick';
 import { extend, triangles, whyNotShape } from '../src/core/trace';
+import { shapesUpTo, sketch, unread } from '../src/core/sketch';
 import { writeup } from '../src/core/writeup';
 import { PROBLEMS } from '../src/problems';
 
@@ -47,7 +48,7 @@ function traceable(f: Figure): string[] {
 
 /** 読み取りのヒントだけに従って、図から必要なことを集める */
 /** 図からはいえず、合同を示してはじめていえるピース */
-const unread = (p: Problem) => p.pieces.filter((st) => !readable(p).some((r) => statementKey(p.figure, r.st) === statementKey(p.figure, st)));
+const beyond = (p: Problem) => p.pieces.filter((st) => !readable(p).some((r) => statementKey(p.figure, r.st) === statementKey(p.figure, st)));
 
 function readByHints(p: Problem): Solution[] {
   const found: Solution[] = [];
@@ -232,7 +233,7 @@ describe('図から読み取る', () => {
   it('ちがうときは理由を返す', () => {
     expect(read(cross, [], by('vertical'), ['AOC', 'AOD'])).toMatchObject({ error: expect.stringContaining('対頂角') });
     expect(read(cross, [], by('commonSide'), ['AC'])).toMatchObject({ error: expect.stringContaining('両方に入っている辺') });
-    expect(read(byId('equilateral'), [], by('addAngle'), ['ACE', 'DCB'])).toMatchObject({ error: expect.stringContaining('いまわかっている条件からはいえません') });
+    expect(read(byId('equilateral'), [], by('addAngle'), ['ACE', 'DCB'])).toMatchObject({ error: expect.stringContaining('いまわかっていることからはいえません') });
   });
   it('残りの角は、大きさまで求まる', () => {
     expect(read(byId('angle-sum'), [], by('angleSum'), ['ACB'])).toMatchObject({ found: { st: '∠ACB=60°' } });
@@ -244,8 +245,8 @@ describe('図から読み取る', () => {
       for (const s of readingSteps(p)) expect(known.map((k) => k.st)).toContain(s.st);
       expect(readingSteps(p).length, p.id).toBeGreaterThan(0);
     }
-    expect(unread(cross)).toEqual(['∠OAC=∠OBD', '∠ACO=∠BDO']);
-    expect(unread(byId('two-congruences'))).toContain('∠BAE=∠DAE');
+    expect(beyond(cross)).toEqual(['∠OAC=∠OBD', '∠ACO=∠BDO']);
+    expect(beyond(byId('two-congruences'))).toContain('∠BAE=∠DAE');
   });
   it('探し方の一覧は、特別な図のほかはどの問題でも同じ', () => {
     const list = (p: Problem) => finderGroups(p).flatMap((g) => g.finders.map((f) => f.id));
@@ -392,4 +393,58 @@ it('答案の形の証明文になる', () => {
       "合同な図形の対応する辺は等しいから、AE=DB",
     ]
   `);
+});
+
+describe('問題文から図をかく', () => {
+  const texts = PROBLEMS.filter((p) => !p.figureGivens);
+  const conds = (p: Problem) => textParts(p).flatMap((t) => (t.sts ? [t.sts] : []));
+  const subsets = <T>(xs: T[]) => Array.from({ length: 2 ** xs.length }, (_, b) => xs.filter((_, i) => b & (1 << i)));
+
+  it.each(texts.map((p) => [p.id, p] as const))('%s：途中の図では、わかった条件だけが成り立つ', (_, p) => {
+    const size = (points: Figure['points'], s: string) => dist({ ...p.figure, points }, s);
+    const ok = (points: Figure['points'], st: string) => {
+      const s = parse(st);
+      return s.kind === 'len' ? near(size(points, s.a) / size(p.figure.points, s.a), 1, 0.01) : holds({ ...p.figure, points }, st);
+    };
+    for (const known of subsets(conds(p))) {
+      const points = p.loose!((st) => known.flat().includes(st));
+      expect(Object.keys(points).sort()).toEqual(Object.keys(p.figure.points).sort());
+      for (const st of conds(p).flat()) expect(ok(points, st), `${known} のとき ${st}`).toBe(known.flat().includes(st));
+      // 点の並びはどの形でも同じで、点どうしが近づきすぎない
+      for (const l of p.figure.lines ?? []) {
+        expect(near(size(points, l[0] + l[1]) + size(points, l[1] + l[2]), size(points, l[0] + l[2]), 0.1), `${known} のとき ${l}`).toBe(true);
+      }
+      const names = Object.keys(points);
+      for (const [i, a] of names.entries()) for (const b of names.slice(i + 1)) expect(size(points, a + b), `${known} のとき ${a}${b}`).toBeGreaterThan(25);
+    }
+    const all = p.loose!(() => true);
+    for (const [c, [x, y]] of Object.entries(p.figure.points)) expect(Math.hypot(all[c][0] - x, all[c][1] - y), c).toBeLessThan(0.1);
+  });
+
+  it.each(texts.map((p) => [p.id, p] as const))('%s：最初は何もなく、すべて読むと、もとの図になる', (_, p) => {
+    expect(sketch(p, { shapes: [], given: [], goal: false }).points).toEqual({});
+    const shapes = textParts(p).filter((t) => t.draws && !t.sts).map((t) => t.text);
+    const all = { shapes, given: givens(p), goal: true };
+    expect(unread(p, all)).toEqual([]);
+    const done = sketch(p, all);
+    const lines = (f: Figure) => f.segments.map((s) => [...s].sort().join('')).sort();
+    expect(Object.keys(done.points).sort()).toEqual(Object.keys(p.figure.points).sort());
+    expect(lines(done)).toEqual(lines(p.figure));
+    expect(triangles(done).sort()).toEqual(triangles(p.figure).sort());
+    // どこまで読んだ図でも、かけない線は出ない
+    for (const known of subsets(conds(p))) for (const goal of [false, true]) {
+      const f = sketch(p, { shapes: [], given: known.flat(), goal });
+      for (const s of f.segments) for (const c of s) expect(f.points[c], s).toBeDefined();
+    }
+  });
+
+  const cross = byId('crossing');
+  it('条件を読むと、その前に書いてある形の説明も読んだことになる', () => {
+    const part = textParts(cross).find((t) => t.text === 'OA=OB')!;
+    expect(shapesUpTo(cross, part)).toEqual(['線分ABとCDが点Oで交わり']);
+    const f = sketch(cross, { shapes: shapesUpTo(cross, part), given: ['OA=OB'], goal: false });
+    expect(f.segments.sort()).toEqual(['AB', 'CD']);
+    expect(holds(f, 'OA=OB')).toBe(true);
+    expect(holds(f, 'OC=OD')).toBe(false);
+  });
 });

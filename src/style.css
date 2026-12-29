@@ -33,6 +33,12 @@ button { -webkit-tap-highlight-color: transparent; font: inherit; color: inherit
 .blackboard svg { user-select: none; -webkit-user-select: none; display: block; width: 100%; height: 100%; }
 .blackboard path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .blackboard .edge { stroke: var(--board-ink); stroke-width: 2.4; }
+.blackboard { position: relative; }
+.blackboard .blank { position: absolute; inset: 0; display: grid; place-content: center; padding: 16px; text-align: center; color: var(--board-ink); opacity: .75; }
+.blackboard .point { fill: var(--board-ink); }
+.blackboard .edge.new { stroke-dasharray: 1; animation: chalk .6s ease-out; }
+@keyframes chalk { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .blackboard .edge.new { animation: none; } }
 .blackboard .mark { stroke: var(--c); stroke-width: 2.6; }
 .blackboard .spot { stroke: var(--c); stroke-width: 9; opacity: .75; }
 .blackboard .fill { fill: var(--c); opacity: .42; }
@@ -62,13 +68,13 @@ button { -webkit-tap-highlight-color: transparent; font: inherit; color: inherit
 .play { max-width: 1400px; margin: auto; padding: 20px 16px 28px; display: grid; gap: 22px 32px; }
 .play h2, .tray h2 { font-size: 14px; color: var(--sub); }
 .text { font-size: 17px; line-height: 2; margin-bottom: 12px; }
-.phrase { background: none; border: 0; padding: 0 1px; line-height: 1.5; touch-action: manipulation; color: inherit; font: inherit; }
-.phrase.pick { cursor: pointer; -webkit-tap-highlight-color: transparent; padding-block: 5px; }
-.phrase.cond { --line: var(--fact-edge); border-bottom: 3px solid var(--line); }
-.phrase.goal { --line: #dd7f98; border-bottom: 3px solid var(--line); }
+.phrase { background: none; border: 0; padding: 5px 0; line-height: 1.5; touch-action: manipulation; color: inherit; font: inherit; }
+.phrase.pick { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.phrase.cond { --line: var(--fact-edge); }
+.phrase.shape { --line: light-dark(#6fae93, #5d9a80); }
+.phrase.goal { --line: #dd7f98; }
 /* タップできる範囲を上下に広げても、文字と下線の位置はほかのブロックを開いているときと同じにする */
-.phrase.pick:not(.cond, .goal) { padding-inline: 0; }
-.phrase.pick:is(.cond, .goal) { border: 0; background: linear-gradient(var(--line), var(--line)) 0 calc(100% - 2px) / 100% 3px no-repeat; }
+.phrase:is(.cond, .shape, .goal) { background: linear-gradient(var(--line), var(--line)) 1px calc(100% - 2px) / calc(100% - 2px) 3px no-repeat; }
 .example { display: flex; align-items: center; gap: 10px; margin-top: 10px; color: var(--sub); font-size: 15px; }
 .example b { border: 1.5px solid; border-radius: 6px; padding: 0 8px; font-size: 13px; }
 .example mark { position: relative; background: none; color: var(--ink); border-bottom: 3px solid var(--fact-edge); padding-bottom: 1px; }

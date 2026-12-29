@@ -9,25 +9,28 @@ const CHALK = ['yellow', 'pink', 'blue', 'lime', 'orange'];
 const PAD = 24;
 const NAME_PAD = 13;
 
-/** 図と印を、SVG に描く形に直す */
-export function drawing(figure: Figure) {
+/** 図と印を、SVG に描く形に直す。frame は枠に収める図で、図が途中で変わっても枠と点の名前の向きを変えないために使う */
+export function drawing(figure: Figure, frame: Figure[] = [figure]) {
   const at = (c: string) => figure.points[c];
-  const [xs, ys] = [0, 1].map((i) => Object.values(figure.points).map((p) => p[i]));
-  const center: XY = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
+  const [xs, ys] = [0, 1].map((i) => frame.flatMap((f) => Object.values(f.points).map((p) => p[i])));
+  const [cx, cy] = [0, 1].map((i) => Object.values(frame[0].points).map((p) => p[i]));
+  const center: XY = [(Math.min(...cx) + Math.max(...cx)) / 2, (Math.min(...cy) + Math.max(...cy)) / 2];
 
   const unit = ([x, y]: XY): XY => { const d = Math.hypot(x, y) || 1; return [x / d, y / d]; };
   const dir = (a: string, b: string) => unit([at(b)[0] - at(a)[0], at(b)[1] - at(a)[1]]);
   const mid = (s: string): XY => [(at(s[0])[0] + at(s[1])[0]) / 2, (at(s[0])[1] + at(s[1])[1]) / 2];
 
-  const names = Object.entries(figure.points).map(([c, p]) => {
+  const namesOf = (points: Figure['points']) => Object.entries(points).map(([c, p]) => {
     const d = unit(figure.labelDir?.[c] ?? [p[0] - center[0], p[1] - center[1]]);
     return { c, x: p[0] + d[0] * 17, y: p[1] + d[1] * 17 };
   });
+  const names = namesOf(figure.points);
+  const edge = frame.flatMap((f) => namesOf(f.points));
 
   // 余白は、点の名前と印がちょうど入る大きさにする
   const lo = (ps: number[], ns: number[]) => Math.min(...ps.map((v) => v - PAD), ...ns.map((v) => v - NAME_PAD));
   const hi = (ps: number[], ns: number[]) => Math.max(...ps.map((v) => v + PAD), ...ns.map((v) => v + NAME_PAD));
-  const [nx, ny] = [names.map((n) => n.x), names.map((n) => n.y)];
+  const [nx, ny] = [edge.map((n) => n.x), edge.map((n) => n.y)];
   const [x0, y0] = [lo(xs, nx), lo(ys, ny)];
   const box = { x: x0, y: y0, w: hi(xs, nx) - x0, h: hi(ys, ny) - y0 };
 
@@ -67,6 +70,9 @@ export function drawing(figure: Figure) {
   const line = (s: string) => `M${at(s[0])}L${at(s[1])}`;
   const area = (t: string) => `M${[...t].map((c) => at(c).join(' ')).join('L')}Z`;
 
+  /** 出てくる点が、すべて図にあるか */
+  const visible = (st: string) => (st.match(/[A-Z]/g) ?? []).every((c) => c in figure.points);
+
   function draw(marks: string[], printed: string[]) {
     const read = new Set(marks.map((m) => statementKey(figure, m)));
     const shapes: Shape[] = [];
@@ -74,7 +80,7 @@ export function drawing(figure: Figure) {
     const count = { seg: 0, ang: 0 };
     const seen = new Set<string>();
     let hue = 0;
-    for (const m of [...printed, ...marks]) {
+    for (const m of [...printed, ...marks].filter(visible)) {
       const key = statementKey(figure, m);
       if (seen.has(key)) continue;
       seen.add(key);
@@ -112,7 +118,7 @@ export function drawing(figure: Figure) {
 
   /** いま注目していることがらを太いチョークでなぞる */
   function spotlight(focus: string | null): Shape[] {
-    if (!focus) return [];
+    if (!focus || !visible(focus)) return [];
     const s = parse(focus);
     const one = (d: string, cls = 'spot'): Shape => ({ d, cls, color: 'yellow' });
     const two = (d: string, cls = 'spot'): Shape => ({ d, cls, color: 'pink' });

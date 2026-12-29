@@ -61,9 +61,9 @@ export function PlayView({ problem }: { problem: Problem }) {
       )}
       {active === 'given' && <ReadConditions {...work} />}
       {active === 'goal' && <ReadGoal {...work} />}
-      {active === 'figure' && <ReadFigure {...work} onConditions={() => open('given')} />}
+      {active === 'figure' && <ReadFigure {...work} onOpen={open} />}
       {started && <div hidden={active !== 'proof'}><BuildTree problem={problem} notes={notes} blocks={blocks} onOpen={open} /></div>}
-      {(notes.given.length > 0 || notes.goal || notes.found.length > 0) && <Restart onRestart={restart} />}
+      {(notes.given.length > 0 || notes.shapes.length > 0 || notes.goal || notes.found.length > 0) && <Restart onRestart={restart} />}
     </>
   );
 }

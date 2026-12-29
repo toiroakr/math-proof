@@ -1,7 +1,9 @@
 import { useMemo, useRef, type MouseEvent, type PointerEvent } from 'react';
 import type { Figure } from '../core/figure';
 import { targets } from '../core/pick';
+import { connected } from '../core/trace';
 import { drawing } from './drawing';
+import { useGlide } from './useGlide';
 import type { BoardPick } from './usePick';
 
 /** 図の点をなぞって三角形を作っているときの状態 */
@@ -16,6 +18,8 @@ export interface Trace {
 
 interface Props {
   figure: Figure;
+  /** 図の枠に収めておく形。省略すると、いまの図だけ */
+  frame?: Figure[];
   /** 最初から図にかいてある条件。読み取るまでは白い印で見せる */
   printed?: string[];
   /** 印をつけることがら */
@@ -26,10 +30,14 @@ interface Props {
   pick?: BoardPick | null;
 }
 
-export function FigureBoard({ figure, printed = [], marks = [], focus = null, trace = null, pick = null }: Props) {
-  const { box, names, line, wedge, draw, spotlight } = useMemo(() => drawing(figure), [figure]);
+export function FigureBoard({ figure, frame, printed = [], marks = [], focus = null, trace = null, pick = null }: Props) {
+  const { shown, isNew } = useGlide(figure);
+  const { box, names, line, wedge, draw, spotlight } = useMemo(() => drawing(shown, frame), [shown, frame]);
   const { shapes, texts } = draw(marks, printed);
   const spots = useMemo(() => (pick ? targets(figure, pick.shape) : []), [figure, pick?.shape]);
+  /** 線の端でも交点でもなく、名前だけでは場所がわからない点 */
+  const lonely = Object.keys(figure.points).filter((c) => !figure.segments.some((s) => s.includes(c))
+    && figure.segments.filter((s) => connected({ ...figure, segments: [s] }, s[0], c)).length < 2);
   const svg = useRef<SVGSVGElement>(null);
   const tracing = useRef(false);
 
@@ -38,7 +46,7 @@ export function FigureBoard({ figure, printed = [], marks = [], focus = null, tr
     const m = svg.current!.getScreenCTM()!;
     const [c, d] = Object.entries(figure.points)
       .map(([k, [x, y]]) => [k, Math.hypot(m.a * x + m.e - e.clientX, m.d * y + m.f - e.clientY)] as const)
-      .sort((a, b) => a[1] - b[1])[0];
+      .sort((a, b) => a[1] - b[1])[0] ?? ['', Infinity];
     return d <= reach ? c : null;
   };
   const touch = (e: PointerEvent, reach: number) => {
@@ -60,9 +68,10 @@ export function FigureBoard({ figure, printed = [], marks = [], focus = null, tr
 
   return (
     <div className="blackboard">
-      <svg ref={svg} {...handlers} className={pick ? 'picking' : trace ? 'tracing' : undefined} viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`} role={pick ? 'group' : 'img'} aria-label={`図形。点は${Object.keys(figure.points).join('、')}`}>
+      <svg ref={svg} {...handlers} className={pick ? 'picking' : trace ? 'tracing' : undefined} viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`} role={pick ? 'group' : 'img'} aria-label={names.length ? `図形。点は${Object.keys(figure.points).join('、')}` : 'まだ何もかいていない図'}>
         {spotlight(focus).map((s, i) => <path key={i} d={s.d} className={`${s.cls} ${s.color}`} />)}
-        {figure.segments.map((s) => <path key={s} d={line(s)} className="edge" />)}
+        {figure.segments.map((s) => <path key={s} d={line(s)} className={isNew(s) ? 'edge new' : 'edge'} pathLength={isNew(s) ? 1 : undefined} />)}
+        {!trace && lonely.map((c) => <circle key={c} cx={shown.points[c][0]} cy={shown.points[c][1]} r="4" className="point" />)}
         {pick && spots.map((t) => (
           <path
             key={t.item} d={shape(t.item, 30)} className={`target ${pick.shape}`}
@@ -84,6 +93,7 @@ export function FigureBoard({ figure, printed = [], marks = [], focus = null, tr
         {texts.map((t, i) => <text key={i} x={t.x} y={t.y} className={`num ${t.color}`}>{t.t}</text>)}
         {names.map((n) => <text key={n.c} x={n.x} y={n.y}>{n.c}</text>)}
       </svg>
+      {!names.length && <p className="blank">問題文を読むと、ここに図ができていきます。</p>}
     </div>
   );
 }

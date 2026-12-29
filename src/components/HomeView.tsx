@@ -22,7 +22,8 @@ export function HomeView() {
                 return (
                   <li key={p.id}>
                     <a className="card" href={`#${p.id}`}>
-                      <FigureBoard figure={p.figure} printed={p.figureGivens} />
+                      {/* 自分でかく前に、できあがりの図を見せない */}
+                      {(done || p.figureGivens) && <FigureBoard figure={p.figure} printed={p.figureGivens} />}
                       <strong>{p.title}{done && <span className="done"> ✓ クリア</span>}</strong>
                       <span className="prove">{label(p.solution.st)} を証明</span>
                     </a>

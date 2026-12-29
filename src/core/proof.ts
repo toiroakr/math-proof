@@ -1,4 +1,4 @@
-import { statementKey, type Figure } from './figure';
+import { statementKey, type Figure, type XY } from './figure';
 import { checkRule, rule, type RuleError, type RuleId } from './rules';
 import { fits, label, parse, type SlotKind } from './statement';
 
@@ -9,9 +9,15 @@ export const S = (st: string, r: RuleId, ...kids: Solution[]): Solution => ({ st
 export interface Problem {
   id: string;
   title: string;
-  /** {表示|ことがら} の部分が条件になる。1つの表示から複数いえるときは ; で区切る */
+  /**
+   * {表示|ことがら} の部分が条件になる。1つの表示から複数いえるときは ; で区切る。
+   * [表示|線や点] の部分は図の形だけを決める。条件にも、{表示|ことがら|線や点} と書きそえられる
+   */
   text: string;
+  /** 問題文をすべて読んだときの図 */
   figure: Figure;
+  /** 途中の図の点の位置。まだわからない条件は、成り立たないようにずらす */
+  loose?: (known: (st: string) => boolean) => Record<string, XY>;
   /** 問題文ではなく、図に印や数値でかいてある条件 */
   figureGivens?: string[];
   /** 仮定以外のことがらのピース。△≡△ は図をなぞって作るので入れない */
@@ -43,14 +49,18 @@ const node = (kind: ProofNode['kind'], p: Partial<ProofNode> = {}): ProofNode =>
 
 const slotsOf = (id: RuleId) => rule(id).premises.map((k) => node(k));
 
-/** 問題文の一部。sts があれば条件、goal なら証明したいこと */
-export type TextPart = { text: string; sts?: string[]; goal?: true };
+/** 問題文の一部。sts があれば条件、goal なら証明したいこと。draws は、そこを読むとかける線や点 */
+export type TextPart = { text: string; sts?: string[]; draws?: string[]; goal?: true };
 export function textParts(problem: Problem): TextPart[] {
   const goal = label(problem.solution.st);
-  return problem.text.split(/(\{[^}]+\})/).filter(Boolean).flatMap((t): TextPart[] => {
+  return problem.text.split(/(\{[^}]+\}|\[[^\]]+\])/).filter(Boolean).flatMap((t): TextPart[] => {
     if (t[0] === '{') {
-      const [text, st = text] = t.slice(1, -1).split('|');
-      return [{ text, sts: st.split(';') }];
+      const [text, st = text, draws] = t.slice(1, -1).split('|');
+      return [{ text, sts: st.split(';'), draws: draws?.split(' ') }];
+    }
+    if (t[0] === '[') {
+      const [text, draws] = t.slice(1, -1).split('|');
+      return [{ text, draws: draws.split(' ') }];
     }
     const i = t.indexOf(`${goal}を証明`);
     return i < 0 ? [{ text: t }] : [{ text: t.slice(0, i) }, { text: goal, goal: true }, { text: t.slice(i + goal.length) }];
