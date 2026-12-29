@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { Problem, Solution } from './core/proof';
+import { givens, type Problem, type Solution } from './core/proof';
 
 /**
  * 問題文と図から集めたこと。
@@ -17,6 +17,9 @@ export interface Notes {
 }
 
 export const NO_NOTES: Notes = { shapes: [], given: [], goal: false, kind: false, found: [] };
+
+/** 問題文と図を、全部読み終えた状態 */
+export const allRead = (p: Problem): Notes => ({ ...NO_NOTES, given: givens(p), goal: true, kind: true });
 
 /** 集める2つのブロックに共通の受けわたし */
 export interface CollectProps {

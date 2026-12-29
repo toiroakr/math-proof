@@ -34,8 +34,11 @@ export interface Picker {
 interface State { picks: string[]; slot: number; last: { slot: number; at: XY; found: string[] } | null; error: string }
 const EMPTY: State = { picks: [], slot: 0, last: null, error: '' };
 
-/** 図の辺や角をタップして、1つか2つ選ぶ。そろったらすぐ onDone で確かめる */
-export function usePick(figure: Figure, spec: PickSpec | null, goal: string[] | null, onChange: () => void, onDone: (items: string[]) => void): Picker {
+/**
+ * 図の辺や角をタップして、1つか2つ選ぶ。そろったらすぐ onDone で確かめる。
+ * prefer は、重なっているところをタップしたときに先に選ぶもの。かく場所が決まっている作図で使う
+ */
+export function usePick(figure: Figure, spec: PickSpec | null, goal: string[] | null, onChange: () => void, onDone: (items: string[]) => void, prefer: string[] = []): Picker {
   const [state, setState] = useState(EMPTY);
   const { picks, slot, last } = state;
   const same = (a: string) => (b: string | undefined) => !!spec && !!b && pickKey(figure, spec.shape, a) === pickKey(figure, spec.shape, b);
@@ -56,7 +59,9 @@ export function usePick(figure: Figure, spec: PickSpec | null, goal: string[] | 
   };
 
   const onTap = (at: XY, px: number) => {
-    const found = pickAt(figure, spec!.shape, at, px);
+    const wanted = (s: string) => prefer.some(same(s)) && !picks.some(same(s));
+    const all = pickAt(figure, spec!.shape, at, px);
+    const found = [...all.filter(wanted), ...all.filter((s) => !wanted(s))];
     if (!found.length) return;
     // 同じ場所をもう一度タップしたら、重なっている次のものに切りかえる
     const now = last && Math.hypot(at[0] - last.at[0], at[1] - last.at[1]) < 30 * px ? found.findIndex(same(picks[last.slot])) : -1;

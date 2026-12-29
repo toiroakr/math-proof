@@ -2,8 +2,8 @@ import { useSyncExternalStore } from 'react';
 import type { Stage } from './core/proof';
 
 const KEY = 'math-proof:cleared';
-/** 0 は、読み取りだけの練習 */
-export type Mark = 0 | Stage;
+/** 0 は読み取りの練習、数字は証明まで、文字はそのほかの練習 */
+export type Mark = 0 | Stage | string;
 type Cleared = Record<string, Mark[]>;
 
 function load(): Cleared {

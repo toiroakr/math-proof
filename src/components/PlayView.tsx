@@ -1,28 +1,29 @@
 import { useEffect, useState } from 'react';
 import type { Problem } from '../core/proof';
-import { hrefOf, markOf, nextOf, type Mode } from '../mode';
+import { markOf, type Mode } from '../mode';
 import { unread } from '../core/sketch';
-import { NO_NOTES } from '../notes';
-import { markCleared, useCleared } from '../progress';
+import { allRead, NO_NOTES } from '../notes';
+import { markCleared } from '../progress';
 import { Blocks, type Block } from './Blocks';
 import { BuildTree } from './BuildTree';
+import { Bar, Finished } from './Frame';
 import { Question } from './Question';
 import { ReadConditions } from './ReadConditions';
 import { ReadGoal } from './ReadGoal';
 import { Restart } from './Restart';
 
 export function PlayView({ problem, mode }: { problem: Problem; mode: Mode }) {
-  const cleared = useCleared()[problem.id]?.includes(markOf(mode));
-  const [notes, setNotes] = useState(NO_NOTES);
-  const [active, setActive] = useState<Block | null>(null);
+  // 「証明を組み立てる」では、問題文の読み取りは終わっている
+  const first = mode === 'build' ? allRead(problem) : NO_NOTES;
+  const [notes, setNotes] = useState(first);
+  const [active, setActive] = useState<Block | null>(mode === 'build' ? 'proof' : null);
   // ほかのブロックを開いても、組み立て途中の証明は残しておく
-  const [started, setStarted] = useState(false);
+  const [started, setStarted] = useState(mode === 'build');
 
   /** 読み取りの答え合わせ。足りないものがどちらにあるかだけを伝え、数や場所は教えない */
   const lack = !notes.goal || !notes.kind ? '「証明したいこと」が、まだはっきりしていません。何を証明する、どんな問題ですか？'
     : unread(problem, notes).length ? '問題文からわかることが、まだ残っています。もう一度、はじめから読んでみましょう。'
     : problem.figureGivens?.some((s) => !notes.given.includes(s)) ? '図からわかることが、まだ残っています。図の印や数値を、もう一度見てみましょう。' : null;
-  const next = nextOf(problem, mode);
 
   const open = (b: Block) => {
     setActive(b);
@@ -37,10 +38,12 @@ export function PlayView({ problem, mode }: { problem: Problem; mode: Mode }) {
     [...document.querySelectorAll<HTMLElement>(target)].find((e) => e.offsetParent)?.scrollIntoView({ block: 'start' });
   }, [active]);
 
+  const [round, setRound] = useState(0);
   const restart = () => {
-    setNotes(NO_NOTES);
-    setStarted(false);
-    setActive(null);
+    setNotes(first);
+    setStarted(mode === 'build');
+    setActive(mode === 'build' ? 'proof' : null);
+    setRound(round + 1);
     scrollTo(0, 0);
   };
 
@@ -50,10 +53,7 @@ export function PlayView({ problem, mode }: { problem: Problem; mode: Mode }) {
 
   return (
     <>
-      <header className="bar">
-        <a href="#" className="back">問題一覧</a>
-        <h1>{problem.title}{cleared && <span aria-label="クリア済み"> ✓</span>}</h1>
-      </header>
+      <Bar problem={problem} mode={mode} />
 
       {waiting && (
         <main className="play">
@@ -61,14 +61,7 @@ export function PlayView({ problem, mode }: { problem: Problem; mode: Mode }) {
           <section className="work panel">
             {blocks}
             {active === 'check' && !lack ? (
-              <div className="clear" role="status">
-                <strong>読み取り完成！</strong>
-                <span>証明したいことと、わかっていることが、全部見つかりました。</span>
-                <div className="next">
-                  <a className="secondary" href={hrefOf(problem, 'proof')} onClick={() => open('proof')}>この問題の証明に進む</a>
-                  <a className="primary" href={next.href}>{next.text}</a>
-                </div>
-              </div>
+              <Finished problem={problem} mode={mode} title="読み取り完成！">証明したいことと、わかっていることが、全部見つかりました。</Finished>
             ) : <p className="guide" role="status">
               {active === 'check' ? lack : active === null ? 'まず、問題文をざっと読みましょう。何を証明する問題ですか？'
                 : '何を証明するのかが決まると、始められます。先に「証明したいこと」をえらびましょう。'}
@@ -78,7 +71,7 @@ export function PlayView({ problem, mode }: { problem: Problem; mode: Mode }) {
       )}
       {active === 'given' && <ReadConditions {...work} />}
       {active === 'goal' && <ReadGoal {...work} />}
-      {started && <div hidden={active !== 'proof'}><BuildTree {...work} onOpen={open} /></div>}
+      {started && <div hidden={active !== 'proof'}><BuildTree key={round} {...work} mode={mode} onOpen={open} /></div>}
       {(notes.given.length > 0 || notes.shapes.length > 0 || notes.goal || notes.found.length > 0) && <Restart onRestart={restart} />}
     </>
   );

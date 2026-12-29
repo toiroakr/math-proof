@@ -12,7 +12,7 @@ import { sketch } from '../core/sketch';
 import { label, parse } from '../core/statement';
 import { isDrawn } from '../core/trace';
 import { writeup } from '../core/writeup';
-import { nextOf } from '../mode';
+import { markOf, nextOf, type Mode } from '../mode';
 import type { CollectProps } from '../notes';
 import { markCleared } from '../progress';
 import { BLOCK_NAME, type Block } from './Blocks';
@@ -44,13 +44,13 @@ function slotToFix(problem: Problem, tree: ProofNode): Slot | null {
 /** ボタンを押したときの、パズルと証明文の切りかえ。動いている途中なら最後までとばす */
 const NEXT_PHASE: Record<Phase, Phase> = { puzzle: 'toText', toText: 'text', text: 'toPuzzle', toPuzzle: 'puzzle' };
 
-interface Props extends CollectProps { onOpen: (b: Block) => void }
+interface Props extends CollectProps { onOpen: (b: Block) => void; mode: Mode }
 
 /**
  * 証明したいことから逆向きに、証明のツリーを組む。合同条件は仮説としてえらび、足りないものを図から探して埋める。
  * 仮説が合っているかは教えない。行きづまったら、自分で見直す
  */
-export function BuildTree({ problem, notes, onNotes, blocks, onOpen }: Props) {
+export function BuildTree({ problem, notes, onNotes, blocks, onOpen, mode }: Props) {
   const [root, setRoot] = useState(() => start(problem, PLAY_STAGE));
   const [sel, setSel] = useState<Slot | null>(() => openSlots(root)[0] ?? null);
   const [history, setHistory] = useState<ProofNode[]>([]);
@@ -113,7 +113,7 @@ export function BuildTree({ problem, notes, onNotes, blocks, onOpen }: Props) {
   const removable = !!selNode && (sel.part === 'st'
     ? !!selNode.st && !selNode.lockSt
     : !!selNode.rule && !selNode.lockRule && !isReadingRule(selNode.rule));
-  const next = nextOf(problem, 'proof');
+  const next = nextOf(problem, mode);
 
   const marks = [...given, ...found];
   const used = new Set<string>();
@@ -123,7 +123,7 @@ export function BuildTree({ problem, notes, onNotes, blocks, onOpen }: Props) {
     if (n.kind !== 'goal' && !status.errors.has(n.id)) marks.push(n.st);
   });
 
-  useEffect(() => { if (status.proven) markCleared(problem.id, PLAY_STAGE); }, [status.proven, problem.id]);
+  useEffect(() => { if (status.proven) markCleared(problem.id, markOf(mode)); }, [status.proven, problem.id, mode]);
 
   // 横に長い手札の外にあっても、ヒントで光ったピースが見えるようにする
   useEffect(() => {

@@ -8,7 +8,7 @@ export function Restart({ onRestart }: { onRestart: () => void }) {
   }
   return (
     <div className="restart" role="group" aria-label="やり直しの確認">
-      <p>集めたことと、組み立て途中の証明が消えます。クリアの記録（✓）は残ります。</p>
+      <p>ここまでの答えが消えます。クリアの記録（✓）は残ります。</p>
       <button type="button" className="yes" onClick={onRestart}>消してやり直す</button>
       <button type="button" autoFocus onClick={() => setAsking(false)}>やめる</button>
     </div>

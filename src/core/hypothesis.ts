@@ -22,6 +22,27 @@ export function elements(p: Problem, tris: string): string[] {
   return [...[[0, 1], [1, 2], [2, 0]].map(take('')), ...[[2, 0, 1], [0, 1, 2], [1, 2, 0]].map(take('∠'))];
 }
 
+/** 練習に使う合同。図からいえることだけで示せる、いちばん手前のもの */
+export const targetOf = (p: Problem): Solution =>
+  flat(p.solution).findLast((s) => parse(s.st).kind === 'cong')!;
+
+/** 等しいとわかっていること（facts）が、その合同条件にあてはまらない理由。あてはまれば null */
+export function whyNotJudge(p: Problem, tris: string, id: RuleId, facts: string[]): string | null {
+  const known = elements(p, tris).filter((st) => facts.some(same(p, st)));
+  if (choicesOf(known).some((picks) => matches(p, tris, id, picks))) return null;
+  const { premises, name } = rule(id);
+  if (premises.includes('right') && !known.some((st) => fits(st, 'right'))) return '直角の印がないので、直角三角形とはいえません。';
+  const sides = known.filter((st) => parse(st).kind === 'seg').length;
+  const need = premises.filter((k) => k === 'seg').length;
+  const count = (s: number, a: number) => [s && `辺が${s}組`, a && `角が${a}組`].filter(Boolean).join('、') || 'まだありません';
+  const have = `等しいとわかっているのは、${count(sides, known.length - sides)}${known.length ? 'です' : ''}。`;
+  if (sides < need || known.length - sides < 3 - need) return `${have}「${name}」には、等しい${count(need, 3 - need)}いります。`;
+  return `${have}数は足りていますが、辺と角の位置が「${name}」と合いません。`;
+}
+
+/** 3つの選び方 */
+const choicesOf = (all: string[]) => all.flatMap((a, i) => all.slice(i + 1).flatMap((b, j) => all.slice(i + j + 2).map((c) => [a, b, c])));
+
 /** 選んだ3つが、その合同条件の形になっているか */
 function matches(p: Problem, tris: string, id: RuleId, picks: string[]): boolean {
   const rest = [...picks];
@@ -41,16 +62,24 @@ function effort(p: Problem, st: string, above: string[]): number {
   return flat(p.solution).some((s) => (s.rule === 'cpSide' || s.rule === 'cpAngle') && same(p, st)(s.st)) ? 9 : Infinity;
 }
 
-const choices = (p: Problem, tris: string, id: RuleId, placed: string[]) => {
-  const all = elements(p, tris);
-  return all.flatMap((a, i) => all.slice(i + 1).flatMap((b, j) => all.slice(i + j + 2).map((c) => [a, b, c])))
-    .filter((picks) => placed.every((x) => picks.some(same(p, x))) && matches(p, tris, id, picks));
-};
+const choices = (p: Problem, tris: string, id: RuleId, placed: string[]) => choicesOf(elements(p, tris))
+  .filter((picks) => placed.every((x) => picks.some(same(p, x))) && matches(p, tris, id, picks));
 
 /** その仮説で証明できる3つの選び方。もう入れたもの（placed）は使う。できなければ null */
 export function wayBy(p: Problem, tris: string, id: RuleId, above: string[], placed: string[] = []): string[] | null {
   const cost = (picks: string[]) => picks.reduce((n, st) => n + effort(p, st, above), 0);
   return choices(p, tris, id, placed).filter((x) => cost(x) < Infinity).sort((x, y) => cost(x) - cost(y))[0] ?? null;
+}
+
+/** その合同を使って、最後にいいたいこと。途中の根拠には使えない */
+export const goalsAbove = (p: Problem, target: Solution): string[] =>
+  flat(p.solution).filter((s) => flat(s).includes(target)).map((s) => s.st);
+
+/** 証明の途中で使えそうにない理由。使えそうなら null */
+export function whyNotUse(p: Problem, st: string, above: string[]): string | null {
+  if (effort(p, st, above) < Infinity) return null;
+  return above.some(same(p, st)) ? `「${st}」は、これから証明したいことなので使えません。`
+    : `「${st}」は、いまわかることからは、いえそうにありません。`;
 }
 
 /** その仮説が行きづまる理由 */
