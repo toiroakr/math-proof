@@ -9,7 +9,7 @@ import {
 import { checkRule, rule, RULES, type RuleId } from '../src/core/rules';
 import { parse } from '../src/core/statement';
 import { markerOf, MARKERS, readMark } from '../src/core/marks';
-import { finderGroups, howToRead, nextReading, read, readable, readingSteps, unproven, FINDERS } from '../src/core/reading';
+import { finderGroups, howToRead, nextReading, read, readable, readingSteps, FINDERS } from '../src/core/reading';
 import { pickAt, pickKey, spotOf, targets } from '../src/core/pick';
 import { extend, triangles, whyNotShape } from '../src/core/trace';
 import { writeup } from '../src/core/writeup';
@@ -46,6 +46,9 @@ function traceable(f: Figure): string[] {
 }
 
 /** 読み取りのヒントだけに従って、図から必要なことを集める */
+/** 図からはいえず、合同を示してはじめていえるピース */
+const unread = (p: Problem) => p.pieces.filter((st) => !readable(p).some((r) => statementKey(p.figure, r.st) === statementKey(p.figure, st)));
+
 function readByHints(p: Problem): Solution[] {
   const found: Solution[] = [];
   for (let h = nextReading(p, found); h; h = nextReading(p, found)) {
@@ -237,8 +240,8 @@ describe('図から読み取る', () => {
       for (const s of readingSteps(p)) expect(known.map((k) => k.st)).toContain(s.st);
       expect(readingSteps(p).length, p.id).toBeGreaterThan(0);
     }
-    expect(unproven(cross)).toEqual(['∠OAC=∠OBD', '∠ACO=∠BDO']);
-    expect(unproven(byId('two-congruences'))).toContain('∠BAE=∠DAE');
+    expect(unread(cross)).toEqual(['∠OAC=∠OBD', '∠ACO=∠BDO']);
+    expect(unread(byId('two-congruences'))).toContain('∠BAE=∠DAE');
   });
   it('探し方の一覧は、特別な図のほかはどの問題でも同じ', () => {
     const list = (p: Problem) => finderGroups(p).flatMap((g) => g.finders.map((f) => f.id));

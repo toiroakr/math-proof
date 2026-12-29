@@ -5,20 +5,22 @@ import {
   clearRule, clearStatement, evaluate, find, isGiven, openSlots, putRule, putStatement, PLAY_STAGE, start, whyNotCondition,
   walk, whyNotRule, whyNotStatement, type Problem, type ProofNode, type Slot,
 } from '../core/proof';
-import { isReadingRule, unproven } from '../core/reading';
+import { isReadingRule, readable } from '../core/reading';
 import { rule, type RuleId } from '../core/rules';
 import { label, parse } from '../core/statement';
 import { writeup } from '../core/writeup';
 import { PROBLEMS } from '../problems';
 import type { Notes } from '../notes';
 import { markCleared } from '../progress';
-import type { Block } from './Blocks';
+import { BLOCK_NAME, type Block } from './Blocks';
 import { classes } from './classes';
+import { PickInput } from './PickInput';
 import { ProofGraph } from './ProofGraph';
 import { ProofText, type Phase } from './ProofText';
 import { Question } from './Question';
 import { TraceInput } from './TraceInput';
 import { useDrag } from './useDrag';
+import { usePick } from './usePick';
 import { useTrace } from './useTrace';
 
 /** 選択肢から答えがわからないよう、合同条件はどの問題でも全部出す */
@@ -44,10 +46,10 @@ function nextStep(problem: Problem) {
   return p ? { href: `#${p.id}`, text: `次の問題「${p.title}」` } : { href: '#', text: '問題をえらぶ' };
 }
 
-/** 集めた手札を使って、結論からツリーを組む */
 /** ボタンを押したときの、パズルと証明文の切りかえ。動いている途中なら最後までとばす */
 const NEXT_PHASE: Record<Phase, Phase> = { puzzle: 'toText', toText: 'text', text: 'toPuzzle', toPuzzle: 'puzzle' };
 
+/** 「わかっている条件」と「図からいえること」から選んで、証明したいことからツリーを組む */
 export function BuildTree({ problem, notes, blocks, onOpen }: {
   problem: Problem; notes: Notes; blocks: ReactNode; onOpen: (b: Block) => void;
 }) {
@@ -59,6 +61,8 @@ export function BuildTree({ problem, notes, blocks, onOpen }: {
   const [lit, setLit] = useState<string[]>([]);
   /** 完成したあと、パズルと証明文のどちらを見せているか */
   const [phase, setPhase] = useState<Phase>('puzzle');
+  /** 手元にないことがらを、図の辺や角をタップして書いているところか */
+  const [proving, setProving] = useState(false);
   const [looking, setLooking] = useState<string | null>(null);
   const [nudge, setNudge] = useState<{ hint: Hint; glow: boolean } | null>(null);
 
@@ -66,13 +70,16 @@ export function BuildTree({ problem, notes, blocks, onOpen }: {
   const lines = useMemo(() => writeup(problem, root), [problem, root]);
   // 使えるのは、自分で集めたものだけ
   const { given } = notes;
-  const unknown = useMemo(() => unproven(problem), [problem]);
   const found = notes.found.map((f) => f.st);
   const reasons = [...CONDITIONS, ...problem.rules.filter((id) => !isReadingRule(id) && !CONDITIONS.includes(id))];
-  /** ヒントの答えをまだ集めていないとき、それを探すブロック */
+  const same = (a: string) => (b: string) => statementKey(problem.figure, a) === statementKey(problem.figure, b);
+  const inHand = (st: string) => [...given, ...found].find(same(st));
+  /** 手元にないことがらを、どこで見つけるか。prove は、合同を示してはじめていえること */
+  const whereIs = (st: string): 'given' | 'figure' | 'prove' => (isGiven(problem, st) ? 'given'
+    : readable(problem).some((r) => same(st)(r.st)) ? 'figure' : 'prove');
   const want = nudge?.glow && nudge.hint.piece && 'st' in nudge.hint.piece ? nudge.hint.piece.st : null;
-  const missing = !want || parse(want).kind === 'cong' || [...given, ...found, ...unknown].some((s) => statementKey(problem.figure, s) === statementKey(problem.figure, want)) ? null
-    : isGiven(problem, want) ? 'given' : 'figure';
+  const target = want ? parse(want) : null;
+  const missing = !want || target?.kind === 'cong' || inHand(want) ? null : whereIs(want);
   const selNode = sel && find(root, sel.id);
   const errors = [...status.errors];
   const removable = !!selNode && (sel.part === 'st'
@@ -112,7 +119,7 @@ export function BuildTree({ problem, notes, blocks, onOpen }: {
     setNudge(null);
     setLooking(null);
     setLit([]);
-    tracer.clear();
+    stopInput();
   }
 
   /** core の操作はツリーを直接書きかえるので、複製に対して行う */
@@ -183,7 +190,6 @@ export function BuildTree({ problem, notes, blocks, onOpen }: {
   });
 
   // 「△≡△」の空きは、図をなぞって作る
-  const target = nudge?.glow && nudge.hint.piece && 'st' in nudge.hint.piece ? parse(nudge.hint.piece.st) : null;
   const tracing = sel?.part === 'st' && selNode?.kind === 'cong' && !selNode.lockSt && !status.proven;
   const tracer = useTrace(
     problem.figure,
@@ -191,7 +197,28 @@ export function BuildTree({ problem, notes, blocks, onOpen }: {
     target?.kind === 'cong' ? [target.a, target.b] : null,
     ([a, b]) => place({ st: `△${a}≡△${b}` }),
   );
-  useEffect(() => { if (tracing) figure.current?.scrollIntoView({ block: 'nearest' }); }, [tracing]);
+  // 合同を示してはじめていえることは、図の辺や角をタップして自分で書く
+  const shape = sel?.part === 'st' && !selNode?.lockSt && (selNode?.kind === 'seg' || selNode?.kind === 'ang') ? selNode.kind : null;
+  const picking = proving && !!shape;
+  const picker = usePick(
+    problem.figure, picking ? { shape: shape!, count: 2 } : null,
+    missing === 'prove' && target?.kind === shape && target && 'b' in target ? [target.a, target.b] : null,
+    () => setMessage(''),
+    ([a, b]) => {
+      const written = shape === 'seg' ? `${a}=${b}` : `∠${a}=∠${b}`;
+      const st = inHand(written) ?? problem.pieces.find(same(written)) ?? written;
+      const where = inHand(st) ? null : whereIs(st);
+      if (where === 'given') setMessage('それは、合同を使わなくてもわかっています。「わかっている条件」に集めてから使いましょう。');
+      else if (where === 'figure') setMessage('それは、合同を使わなくてもいえます。「図からいえること」に集めてから使いましょう。');
+      else place({ st });
+    },
+  );
+  function stopInput(): void {
+    tracer.clear();
+    picker.clear();
+    setProving(false);
+  }
+  useEffect(() => { if (tracing || picking) figure.current?.scrollIntoView({ block: 'nearest' }); }, [tracing, picking]);
 
   /** 押す・ドラッグする・図で光らせる、の共通の動き */
   const handlers = (p: Piece) => ({
@@ -222,14 +249,28 @@ export function BuildTree({ problem, notes, blocks, onOpen }: {
     : sel?.part === 'why' && selNode?.lockKids ? 'そろった3つを見て、どの合同条件が使えるかえらびましょう。'
     : sel?.part === 'why' && selNode?.st && parse(selNode.st).kind === 'cong' ? 'どの合同条件を使って、合同をいいますか？'
     : sel?.part === 'why' ? 'なぜそれがいえるのか、根拠をえらびましょう。'
-    : ![...given, ...found, ...unknown].some((st) => fits(selNode, { st }) && !used.has(st)) ? 'ここに入るものが手元にないようです。条件や、図からいえることを探しましょう。'
-    : '空きに入ることがらをえらびましょう。';
+    : picking ? `合同を使って等しいといいたい${shape === 'seg' ? '辺' : '角'}を、図で2つタップしましょう。`
+    : ![...given, ...found].some((st) => fits(selNode, { st }) && !used.has(st)) ? 'ここに入るものが手元にないようです。条件や、図からいえることを探しましょう。'
+    : 'わかっている条件か、図からいえることからえらびましょう。';
+  const lack = missing === 'given' ? 'それは、まだ集めていません。わかっている条件を探しましょう。'
+    : missing === 'figure' ? 'それは、まだ集めていません。図からいえることを探しましょう。'
+    : missing === 'prove' && !picking ? 'それは、条件や図だけではいえません。合同を使って示しましょう。' : null;
+  /** 集めたことを並べる。いまの空きに入るものを先にする */
+  const source = (b: 'given' | 'figure', sts: string[]) => (
+    <section className={b}>
+      <h2>{BLOCK_NAME[b]}</h2>
+      <div>
+        {[...sts].sort((x, y) => Number(fits(selNode, { st: y })) - Number(fits(selNode, { st: x }))).map((st) => button({ st }))}
+        <button type="button" className={classes('piece more', missing === b && 'glow')} onClick={() => onOpen(b)}>{sts.length ? 'ほかにも探す' : '探す'}</button>
+      </div>
+    </section>
+  );
 
   return (
     <>
       <main className={classes('play', drag && 'dragging')}>
         <Question
-          ref={figure} problem={problem} notes={notes} marks={marks} trace={tracer.trace}
+          ref={figure} problem={problem} notes={notes} marks={marks} trace={tracer.trace} pick={picker.board}
           focus={looking ?? (status.proven || tracer.draft.join('') ? null : selNode?.st)}
         />
 
@@ -243,7 +284,7 @@ export function BuildTree({ problem, notes, blocks, onOpen }: {
             onSelect={(slot) => {
               const key = `${slot.id}:${slot.part}`;
               if (status.proven) { setLit(lit.includes(key) ? [] : [key]); return; }
-              setSel(slot); setLooking(null); setMessage(''); tracer.clear();
+              setSel(slot); setLooking(null); setMessage(''); stopInput();
             }}
           >
             {status.proven && (
@@ -273,23 +314,22 @@ export function BuildTree({ problem, notes, blocks, onOpen }: {
       {!status.proven && (
         <aside className={classes('tray', sel?.part === 'why' ? 'for-why' : 'for-st')} aria-label="ピース">
           <div className="talk">
-            <p role="status">{message || tracer.error || (missing && `それは、まだ集めていません。${missing === 'given' ? '問題文や図の条件' : '図からいえること'}を探しましょう。`) || nudge?.hint.ask || prompt}</p>
+            <p role="status">{message || tracer.error || picker.error || lack || nudge?.hint.ask || prompt}</p>
             <button type="button" className="hint" onClick={askHint}>{nudge?.hint.piece && !nudge.glow ? 'もっとヒント' : 'ヒント'}</button>
-            {missing ? <button type="button" className="glow" onClick={() => onOpen(missing)}>{missing === 'given' ? '条件を探す' : '図から探す'}</button>
+            {picking ? <button type="button" onClick={stopInput}>やめる</button>
               : <button type="button" disabled={!history.length} onClick={undo}>もどす</button>}
           </div>
           <div className="pieces">
-            {tracing ? <TraceInput tracer={tracer} figure={problem.figure} /> : (
-              <div className="facts">
-                <h2>条件と、図から読み取ったこと</h2>
-                <div>{[...given, ...found].map((st) => button({ st }))}</div>
-                {unknown.length > 0 && <h2>まだわかっていないこと</h2>}
-                <div>{unknown.map((st) => button({ st }))}</div>
-                <h2>足りないときは、探しにいく</h2>
-                <div>
-                  <button type="button" className="piece more" onClick={() => onOpen('given')}>条件を探す</button>
-                  <button type="button" className="piece more" onClick={() => onOpen('figure')}>図から探す</button>
-                </div>
+            {tracing ? <TraceInput tracer={tracer} figure={problem.figure} /> : picking ? <PickInput picker={picker} /> : (
+              <div className="sources">
+                {source('given', given)}
+                {source('figure', found)}
+                {shape && (
+                  <section>
+                    <h2>どちらにもないとき</h2>
+                    <div><button type="button" className={classes('piece more', missing === 'prove' && 'glow')} onClick={() => { setMessage(''); setProving(true); }}>合同を使って示す</button></div>
+                  </section>
+                )}
               </div>
             )}
             <div className="reasons">

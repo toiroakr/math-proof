@@ -133,9 +133,3 @@ export function readable(p: Problem): Solution[] {
   }
   return found;
 }
-
-/** 読み取りだけではいえず、証明しないとわからないピース */
-export function unproven(p: Problem): string[] {
-  const known = readable(p);
-  return p.pieces.filter((st) => !known.some((s) => sameAs(p, st)(s.st)));
-}
