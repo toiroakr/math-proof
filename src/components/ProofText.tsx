@@ -13,8 +13,6 @@ interface Props {
   onLight: (keys: string[]) => void;
 }
 
-/** 完成したパズルを見せてから、動き出すまでの間 */
-const PAUSE = 600;
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** ①や「△ABCと△DEF」のように、ほかの行に書いたことがらを指すだけの部分。ノードの行き先にはならない */
@@ -32,11 +30,8 @@ const phrases = (parts: Part[]): Part[][] => parts.reduce<Part[][]>((units, p) =
 export function ProofText({ lines, phase, onPhase, lit, onLight }: Props) {
   const text = useRef<HTMLDivElement>(null);
 
-  // 完成したら文章に変わり始め、証明が消えたらパズルの表示にもどす
-  useLayoutEffect(() => {
-    onPhase('toText');
-    return () => onPhase('puzzle');
-  }, [onPhase]);
+  // 完成してもパズルのままにしておき、ボタンを押したら文章に変える。証明が消えたらパズルの表示にもどす
+  useLayoutEffect(() => () => onPhase('puzzle'), [onPhase]);
 
   useLayoutEffect(() => {
     if (phase !== 'toText' && phase !== 'toPuzzle') return;
@@ -46,16 +41,9 @@ export function ProofText({ lines, phase, onPhase, lit, onLight }: Props) {
 
     const el = text.current!;
     const area = el.closest<HTMLElement>('.area')!;
-    let undo = () => {};
-    if (forward) {
-      el.style.display = 'none';
-      area.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-    }
-    const timer = window.setTimeout(() => {
-      el.style.display = '';
-      undo = morph(area, el, forward, () => onPhase(end));
-    }, forward ? PAUSE : 0);
-    return () => { clearTimeout(timer); el.style.display = ''; undo(); };
+    if (forward) area.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    const undo = morph(area, el, forward, () => onPhase(end));
+    return undo;
   }, [phase, onPhase]);
 
   const isLit = (keys: string[]) => keys.some((k) => lit.includes(k));

@@ -374,6 +374,7 @@ export function BuildTree({ problem, notes, onNotes, blocks, onOpen }: Props) {
               {errors.map(([id, msg]) => <li key={id}><b>{label(find(root, id)!.st!)}</b>：{msg}</li>)}
             </ul>
           )}
+          {status.proven && phase === 'puzzle' && <p className="tip">「証明文にする」を押すと、このパズルがそのまま証明文に変わります。</p>}
           {phase === 'text' && <p className="tip">気になるところをタップしてから「パズルにもどす」を押すと、パズルのどこにあたるかがわかります。</p>}
           {status.proven && (
             <div className="clear" role="status">
