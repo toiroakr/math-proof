@@ -31,13 +31,6 @@ function linesOf(st: string): string[] {
 
 const isRead = (r: Reading) => (t: TextPart) => (t.goal ? r.goal : t.sts ? t.sts.every((s) => r.given.includes(s)) : !!t.draws && r.shapes.includes(t.text));
 
-/** その部分を読んだときの、形の説明。前に書いてある説明がわからないと意味が決まらないので、一緒に読む */
-export function shapesUpTo(p: Problem, part: TextPart): string[] {
-  const parts = textParts(p);
-  const end = part.goal ? parts.length : parts.findIndex((t) => t.text === part.text) + 1;
-  return parts.slice(0, end).filter((t) => t.draws && !t.sts).map((t) => t.text);
-}
-
 /** 問題文の、まだ読んでいないところ（証明したいことはのぞく） */
 export const unread = (p: Problem, r: Reading) => textParts(p).filter((t) => (t.sts || t.draws) && !isRead(r)(t));
 

@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import type { TextPart } from '../core/proof';
-import { shapesUpTo } from '../core/sketch';
 import { label } from '../core/statement';
 import type { CollectProps } from '../notes';
 import { classes } from './classes';
@@ -15,7 +14,7 @@ export function ReadGoal({ problem, notes, onNotes, blocks }: CollectProps) {
   const pick = (t: TextPart) => {
     if (notes.goal) return;
     setLevel(0);
-    if (t.goal) { setMessage(''); onNotes({ ...notes, goal: true, shapes: shapesUpTo(problem, t) }); }
+    if (t.goal) { setMessage(''); onNotes({ ...notes, goal: true }); }
     else if (t.sts) setMessage(`「${t.text}」は、問題文からわかることのほうです。これから証明することを探しましょう。`);
     else setMessage(`「${t.text}」は、証明することではありません。`);
   };

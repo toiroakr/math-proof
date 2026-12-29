@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { MARKERS, markerOf, readMark, type Marker } from '../core/marks';
 import type { TextPart } from '../core/proof';
-import { shapesUpTo, unread } from '../core/sketch';
+import { unread } from '../core/sketch';
 import { label } from '../core/statement';
 import type { CollectProps } from '../notes';
 import { classes } from './classes';
@@ -55,7 +55,7 @@ export function ReadConditions({ problem, notes, onNotes, blocks }: CollectProps
     else if (!t.sts && onFigure.length && /印|等しい/.test(t.text)) setMessage('どこが等しいかは、図の印を見るとわかります。下から「図の印の読み方」をえらびましょう。');
     else if (!t.sts && !t.draws) setMessage(`「${t.text}」だけでは、図も条件も決まりません。図の形や、等しい、平行、中点などが書いてあるところを探しましょう。`);
     else if (lineOf(notes, t)) setMessage('それは、もう読み取っています。');
-    else add(t.sts ?? [], problem.figureGivens ? [] : shapesUpTo(problem, t));
+    else add(t.sts ?? [], t.sts ? [] : [t.text]);
   };
 
   const askHint = () => {

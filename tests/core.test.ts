@@ -12,7 +12,7 @@ import { markerOf, MARKERS, readMark } from '../src/core/marks';
 import { finderGroups, howToRead, nextReading, read, readable, readingSteps, FINDERS } from '../src/core/reading';
 import { pickAt, pickKey, spotOf, targets } from '../src/core/pick';
 import { extend, triangles, whyNotShape } from '../src/core/trace';
-import { shapesUpTo, sketch, unread } from '../src/core/sketch';
+import { sketch, unread } from '../src/core/sketch';
 import { writeup } from '../src/core/writeup';
 import { PROBLEMS } from '../src/problems';
 
@@ -438,11 +438,13 @@ describe('問題文から図をかく', () => {
     }
   });
 
-  const cross = byId('crossing');
-  it('条件を読むと、その前に書いてある形の説明も読んだことになる', () => {
-    const part = textParts(cross).find((t) => t.text === 'OA=OB')!;
-    expect(shapesUpTo(cross, part)).toEqual(['線分ABとCDが点Oで交わり']);
-    const f = sketch(cross, { shapes: shapesUpTo(cross, part), given: ['OA=OB'], goal: false });
+  it('読んだところに出てくる線だけをかく', () => {
+    const read = (id: string, r: Partial<Parameters<typeof sketch>[1]>) => sketch(byId(id), { shapes: [], given: [], goal: false, ...r });
+    expect(read('numbers', { given: ['AB=5cm'] }).segments).toEqual(['AB']);
+    expect(Object.keys(read('numbers', { given: ['AB=5cm'] }).points)).toEqual(['A', 'B']);
+    expect(read('numbers', { given: ['∠ABC=60°'] }).segments.sort()).toEqual(['AB', 'BC']);
+    expect(read('numbers', { shapes: ['△ABCで'] }).segments.sort()).toEqual(['AB', 'BC', 'CA']);
+    const f = read('crossing', { shapes: ['線分ABとCDが点Oで交わり'], given: ['OA=OB'] });
     expect(f.segments.sort()).toEqual(['AB', 'CD']);
     expect(holds(f, 'OA=OB')).toBe(true);
     expect(holds(f, 'OC=OD')).toBe(false);
