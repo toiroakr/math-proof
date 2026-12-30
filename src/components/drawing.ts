@@ -10,8 +10,8 @@ const CHALK = ['yellow', 'pink', 'blue', 'lime', 'orange'];
 const PAD = 24;
 const NAME_PAD = 13;
 
-/** 図と印を、SVG に描く形に直す。frame は枠に収める図で、図が途中で変わっても枠と点の名前の向きを変えないために使う */
-export function drawing(figure: Figure, frame: Figure[] = [figure]) {
+/** 図と印を、SVG に描く形に直す。free は点を自由に動かせる図で、点の名前を、線のないほうに置く。frame は枠に収める図で、図が途中で変わっても枠と点の名前の向きを変えないために使う */
+export function drawing(figure: Figure, frame: Figure[] = [figure], free = false) {
   const at = (c: string) => figure.points[c];
   const [xs, ys] = [0, 1].map((i) => frame.flatMap((f) => Object.values(f.points).map((p) => p[i])));
   const [cx, cy] = [0, 1].map((i) => Object.values(frame[0].points).map((p) => p[i]));
@@ -25,12 +25,20 @@ export function drawing(figure: Figure, frame: Figure[] = [figure]) {
     const d = unit(figure.labelDir?.[c] ?? [p[0] - center[0], p[1] - center[1]]);
     return { c, x: p[0] + d[0] * 17, y: p[1] + d[1] * 17 };
   });
-  const names = namesOf(figure.points);
+  const names = free ? Object.entries(figure.points).map(([c, p]) => {
+    const turns = Object.keys(figure.points).filter((x) => x !== c && connected(figure, c, x))
+      .map((x) => Math.atan2(at(x)[1] - p[1], at(x)[0] - p[0])).sort((a, b) => a - b);
+    // いちばん広く空いている向き
+    const gaps = turns.map((t, i) => ({ t, gap: (turns[i + 1] ?? turns[0] + 2 * Math.PI) - t }));
+    const { t, gap } = gaps.sort((a, b) => b.gap - a.gap)[0] ?? { t: 0, gap: 0 };
+    return { c, x: p[0] + Math.cos(t + gap / 2) * 21, y: p[1] + Math.sin(t + gap / 2) * 21 };
+  }) : namesOf(figure.points);
   const edge = frame.flatMap((f) => namesOf(f.points));
 
   // 余白は、点の名前と印がちょうど入る大きさにする
-  const lo = (ps: number[], ns: number[]) => Math.min(...ps.map((v) => v - PAD), ...ns.map((v) => v - NAME_PAD));
-  const hi = (ps: number[], ns: number[]) => Math.max(...ps.map((v) => v + PAD), ...ns.map((v) => v + NAME_PAD));
+  const pad = free ? 32 : PAD;
+  const lo = (ps: number[], ns: number[]) => Math.min(...ps.map((v) => v - pad), ...ns.map((v) => v - NAME_PAD));
+  const hi = (ps: number[], ns: number[]) => Math.max(...ps.map((v) => v + pad), ...ns.map((v) => v + NAME_PAD));
   const [nx, ny] = [edge.map((n) => n.x), edge.map((n) => n.y)];
   const [x0, y0] = [lo(xs, nx), lo(ys, ny)];
   const box = { x: x0, y: y0, w: hi(xs, nx) - x0, h: hi(ys, ny) - y0 };
@@ -98,6 +106,10 @@ export function drawing(figure: Figure, frame: Figure[] = [figure]) {
         hue++;
       } else if (s.kind === 'para') {
         shapes.push({ d: arrow(s.a) + arrow(s.b), cls: 'mark', color });
+        hue++;
+      } else if (s.kind === 'equi') {
+        const n = (count.seg++ % 3) + 1;
+        for (const x of [s.tri[0] + s.tri[1], s.tri[1] + s.tri[2], s.tri[2] + s.tri[0]]) shapes.push({ d: ticks(x, n), cls: 'mark', color });
         hue++;
       } else if (s.kind === 'len') {
         const [p, u] = [mid(s.a), dir(s.a[0], s.a[1])];

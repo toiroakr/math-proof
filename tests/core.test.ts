@@ -10,7 +10,8 @@ import { checkRule, rule, RULES, type RuleId } from '../src/core/rules';
 import { parse } from '../src/core/statement';
 import { markerOf, MARKERS, readMark } from '../src/core/marks';
 import { finderGroups, howToRead, read, readable, readingSteps, stepTo, FINDERS } from '../src/core/reading';
-import { belongs, cards, drawnFigure, isRightSpot, markedAs, missingLines } from '../src/core/draw';
+import { always, areaOf, begin, conditions, drag, holds as fitted, markedAs, whereTo } from '../src/core/move';
+import { poses } from '../src/core/sketch';
 import { CONDITIONS, goalsAbove, outerOf, targetOf, wayBy, whyNotJudge, whyNotTriangles, whyNotUse } from '../src/core/hypothesis';
 import { pickAt, pickKey, spotOf, targets } from '../src/core/pick';
 import { extend, triangles, whyNotShape } from '../src/core/trace';
@@ -498,38 +499,6 @@ describe('問題文から図をかく', () => {
 });
 
 describe('力ごとの練習', () => {
-  it.each(PROBLEMS.filter((p) => !p.figureGivens).map((p) => [p.id, p] as const))('%s：どの順にかいても、もとの図ができあがる', (_, p) => {
-    const all = cards(p);
-    for (const order of [all, all.toReversed()]) {
-      let lines: string[] = [];
-      const known: string[] = [];
-      for (const c of order) {
-        for (const l of missingLines(drawnFigure(p, known, lines), c)) {
-          expect(belongs(p.figure, c, l), `${c.name} ${l}`).toBe(true);
-          lines = [...lines, l];
-        }
-        const f = drawnFigure(p, known, lines);
-        expect(missingLines(f, c)).toEqual([]);
-        if (c.spot) {
-          expect(isRightSpot(f, c, c.spot.items.toReversed())).toBe(true);
-          // かき入れる場所は、その時点の図でタップできる
-          for (const i of c.spot.items) expect(spotOf(f, c.spot.shape, i), `${c.name} ${i}`).toBeDefined();
-        }
-        known.push(...(c.part.sts ?? []));
-      }
-      const done = drawnFigure(p, known, lines);
-      const names = (f: Figure) => triangles(f).map((t) => [...t].sort().join('')).sort();
-      expect(names(done)).toEqual(names(p.figure));
-      for (const st of known) expect(() => parse(markedAs(st))).not.toThrow();
-    }
-  });
-  it('情報に出てこない線は、ひけない', () => {
-    const p = byId('crossing');
-    const [shape] = cards(p);
-    expect(belongs(p.figure, shape, 'AB')).toBe(true);
-    expect(belongs(p.figure, shape, 'AO')).toBe(true);
-    expect(belongs(p.figure, shape, 'AC')).toBe(false);
-  });
   it.each(PROBLEMS.map((p) => [p.id, p] as const))('%s：合同条件は、1つだけがあてはまる', (_, p) => {
     const t = targetOf(p);
     const facts = t.kids.map((k) => k.st);
@@ -560,5 +529,74 @@ describe('どの三角形の合同をいえばよいか', () => {
   it('証明したいことが出てこない三角形では、進めない', () => {
     expect(whyNotTriangles(byId('two-congruences'), '△ABC≡△ADC')).toMatch('いえません');
     expect(whyNotTriangles(byId('two-congruences'), '△CBE≡△CDE')).toMatch('ほかにあります');
+  });
+});
+
+describe('点を動かして、条件に合う図にする', () => {
+  const movable = PROBLEMS.filter((p) => !p.figureGivens).map((p) => [p.id, p] as const);
+  it.each(movable)('%s：ヒントの点を動かせば、どの順でも全部の条件に合う', (_, p) => {
+    const all = conditions(p).map((c) => c.st);
+    const area = areaOf(poses(p));
+    for (const order of [all, all.toReversed()]) {
+      let at = begin(p, area);
+      const held: string[] = [];
+      // 最初から合っている条件はない
+      expect(all.filter((st) => fitted(p, at, st, 3))).toEqual([]);
+      for (let n = 0; n < 20 && held.length < all.length; n++) {
+        const st = order.find((x) => !held.includes(x))!;
+        const hint = whereTo(p, at, st, held, area);
+        expect(hint, `${st} のヒント`).not.toBeNull();
+        const from = at[hint!.point];
+        let met: string[] = [];
+        for (let k = 1; k <= 12; k++) {
+          const to = [0, 1].map((i) => from[i] + ((hint!.to[i] - from[i]) * k) / 12) as [number, number];
+          const r = drag(p, at, hint!.point, to, held, all.filter((x) => !held.includes(x)), area);
+          at = r.points;
+          met = r.met;
+        }
+        held.push(...met);
+        for (const x of held) expect(fitted(p, at, x), `${x} を守る`).toBe(true);
+      }
+      expect(held.toSorted()).toEqual(all.toSorted());
+      // 証明することは、合わせた図でもなりたつ
+      if (!p.solution.st.includes('≡')) expect(fitted(p, at, p.solution.st)).toBe(true);
+    }
+    for (const st of all) expect(() => parse(markedAs(st))).not.toThrow();
+  });
+  it.each(movable)('%s：いつもなりたつことを、1つだけ選べる', (_, p) => {
+    const { answer, choices } = always(p, areaOf(poses(p)));
+    expect(choices).toHaveLength(3);
+    expect(choices).toContain(answer);
+    expect(conditions(p).map((c) => c.st)).not.toContain(answer);
+  });
+  it.each(movable)('%s：でたらめに動かしたあとでも、ヒントで最後まで進める', (_, p) => {
+    let seed = 5;
+    const random = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280 - 0.5; };
+    const all = conditions(p).map((c) => c.st);
+    const area = areaOf(poses(p));
+    for (let game = 0; game < 8; game++) {
+      let at = begin(p, area);
+      const held: string[] = [];
+      const go = (c: string, to: [number, number]) => {
+        const from = at[c];
+        let met: string[] = [];
+        for (let k = 1; k <= 12; k++) {
+          const r = drag(p, at, c, [from[0] + ((to[0] - from[0]) * k) / 12, from[1] + ((to[1] - from[1]) * k) / 12], held, all.filter((x) => !held.includes(x)), area);
+          at = r.points;
+          met = r.met;
+        }
+        held.push(...met);
+      };
+      for (let n = 0; n < 30 && held.length < all.length; n++) {
+        const c = Object.keys(at)[Math.floor((random() + 0.5) * Object.keys(at).length)];
+        go(c, [at[c][0] + random() * 160, at[c][1] + random() * 160]);
+        const st = all.find((x) => !held.includes(x));
+        if (!st) break;
+        const hint = whereTo(p, at, st, held, area);
+        expect(hint, `${st}（${held.join('、')} のあと）`).not.toBeNull();
+        go(hint!.point, hint!.to);
+      }
+      expect(held.toSorted()).toEqual(all.toSorted());
+    }
   });
 });
