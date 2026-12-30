@@ -74,9 +74,10 @@ export function joinLines(full: Figure, figure: Figure): Figure {
 export function sketch(p: Problem, r: Reading): Figure {
   if (p.figureGivens) return p.figure;
   const full = p.figure;
-  const drawn = textParts(p).filter(isRead(p, r))
-    .flatMap((t) => [...(t.draws ?? []), ...(t.sts ?? []).flatMap(linesOf), ...(t.goal ? linesOf(p.solution.st) : [])]);
-  const seen = new Set(drawn.join(''));
+  const known = textParts(p).filter(isRead(p, r)).flatMap((t) => [...(t.draws ?? []), ...(t.sts ?? []).flatMap(linesOf)]);
+  const seen = new Set(known.join(''));
+  // 証明したいことは、まだわかっていないことなので、点の位置を決めない。両端の点がわかっている線だけを足す
+  const drawn = [...known, ...(r.goal ? linesOf(p.solution.st).filter((l) => [...l].every((c) => seen.has(c))) : [])];
   const pose = p.loose?.((st) => r.given.includes(st)) ?? full.points;
   const figure: Figure = {
     ...full,

@@ -93,7 +93,7 @@ export function FigureBoard({ figure, frame, printed = [], marks = [], focus = n
         {texts.map((t, i) => <text key={i} x={t.x} y={t.y} className={`num ${t.color}`}>{t.t}</text>)}
         {names.map((n) => <text key={n.c} x={n.x} y={n.y}>{n.c}</text>)}
       </svg>
-      {!names.length && <p className="blank">問題文を読むと、ここに図ができていきます。</p>}
+      {!names.length && <p className="blank">問題文からわかることを読むと、ここに図ができていきます。</p>}
     </div>
   );
 }

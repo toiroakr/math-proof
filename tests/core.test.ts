@@ -554,3 +554,18 @@ describe('条件から、何がいえるか', () => {
     }
   });
 });
+
+describe('証明したいことと図', () => {
+  it.each(PROBLEMS.filter((p) => !p.figureGivens).map((p) => [p.id, p] as const))('%s：証明したいことを選んだだけでは、図をかかない', (_, p) => {
+    const f = sketch(p, { shapes: [], given: [], goal: true });
+    expect([Object.keys(f.points), f.segments]).toEqual([[], []]);
+    // わかっていることを全部読めば、できあがりの図になる
+    const full = sketch(p, { shapes: [], given: givens(p), goal: true });
+    expect(triangles(full).map((t) => [...t].sort().join('')).sort()).toEqual(triangles(p.figure).map((t) => [...t].sort().join('')).sort());
+  });
+  it('重なっている辺：対角線ACは、四角形ABCDがわかってから引く', () => {
+    const p = byId('kite');
+    const has = (goal: boolean) => connected(sketch(p, { shapes: ['四角形ABCDで'], given: [], goal }), 'A', 'C');
+    expect([has(false), has(true)]).toEqual([false, true]);
+  });
+});
