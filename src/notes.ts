@@ -10,16 +10,14 @@ export interface Notes {
   shapes: string[];
   given: string[];
   goal: boolean;
-  /** どんな証明問題かを見分けたか */
-  kind: boolean;
   /** 証明を組み立てながら、図から見つけたこと */
   found: Solution[];
 }
 
-export const NO_NOTES: Notes = { shapes: [], given: [], goal: false, kind: false, found: [] };
+export const NO_NOTES: Notes = { shapes: [], given: [], goal: false, found: [] };
 
 /** 問題文と図を、全部読み終えた状態 */
-export const allRead = (p: Problem): Notes => ({ ...NO_NOTES, given: givens(p), goal: true, kind: true });
+export const allRead = (p: Problem): Notes => ({ ...NO_NOTES, given: givens(p), goal: true });
 
 /** 集める2つのブロックに共通の受けわたし */
 export interface CollectProps {

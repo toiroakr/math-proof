@@ -21,7 +21,7 @@ export function PlayView({ problem, mode }: { problem: Problem; mode: Mode }) {
   const [started, setStarted] = useState(mode === 'build');
 
   /** 読み取りの答え合わせ。足りないものがどちらにあるかだけを伝え、数や場所は教えない */
-  const lack = !notes.goal || !notes.kind ? '「証明したいこと」が、まだはっきりしていません。何を証明する、どんな問題ですか？'
+  const lack = !notes.goal ? '「証明したいこと」が、まだ見つかっていません。何を証明する問題ですか？'
     : unread(problem, notes).length ? '問題文からわかることが、まだ残っています。もう一度、はじめから読んでみましょう。'
     : problem.figureGivens?.some((s) => !notes.given.includes(s)) ? '図からわかることが、まだ残っています。図の印や数値を、もう一度見てみましょう。' : null;
 

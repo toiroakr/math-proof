@@ -11,7 +11,7 @@ import { parse } from '../src/core/statement';
 import { markerOf, MARKERS, readMark } from '../src/core/marks';
 import { finderGroups, howToRead, read, readable, readingSteps, stepTo, FINDERS } from '../src/core/reading';
 import { belongs, cards, drawnFigure, isRightSpot, markedAs, missingLines } from '../src/core/draw';
-import { CONDITIONS, goalsAbove, targetOf, wayBy, whyNotJudge, whyNotUse } from '../src/core/hypothesis';
+import { CONDITIONS, goalsAbove, outerOf, targetOf, wayBy, whyNotJudge, whyNotTriangles, whyNotUse } from '../src/core/hypothesis';
 import { pickAt, pickKey, spotOf, targets } from '../src/core/pick';
 import { extend, triangles, whyNotShape } from '../src/core/trace';
 import { sketch, unread } from '../src/core/sketch';
@@ -541,5 +541,24 @@ describe('力ごとの練習', () => {
     expect(whyNotUse(p, p.solution.st, above)).not.toBeNull();
     // 図からいえることだけでそろう
     for (const k of t.kids) expect(k.rule === 'given' || readable(p).some((r) => r.st === k.st), k.st).toBe(true);
+  });
+});
+
+describe('どの三角形の合同をいえばよいか', () => {
+  it.each(PROBLEMS.map((p) => [p.id, p] as const))('%s：模範解答の三角形なら、書き方をかえても進める', (_, p) => {
+    const outer = outerOf(p);
+    const [a, b] = outer.st.replaceAll('△', '').split('≡');
+    const turn = (t: string) => t[1] + t[2] + t[0];
+    expect(whyNotTriangles(p, outer.st)).toBeNull();
+    expect(whyNotTriangles(p, `△${turn(b)}≡△${turn(a)}`)).toBeNull();
+    expect(whyNotTriangles(p, `△${a}≡△${turn(b)}`)).toMatch('対応する頂点の順');
+    expect(wayBy(p, outer.st, outer.rule, goalsAbove(p, outer))).not.toBeNull();
+  });
+  it('ほかの三角形でも、証明できるなら進める', () => {
+    expect(whyNotTriangles(byId('altitudes'), '△ABD≡△ACE')).toBeNull();
+  });
+  it('証明したいことが出てこない三角形では、進めない', () => {
+    expect(whyNotTriangles(byId('two-congruences'), '△ABC≡△ADC')).toMatch('いえません');
+    expect(whyNotTriangles(byId('two-congruences'), '△CBE≡△CDE')).toMatch('ほかにあります');
   });
 });

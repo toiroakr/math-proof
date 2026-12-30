@@ -26,6 +26,24 @@ export function elements(p: Problem, tris: string): string[] {
 export const targetOf = (p: Problem): Solution =>
   flat(p.solution).findLast((s) => parse(s.st).kind === 'cong')!;
 
+/** 証明したいことを直接いうための合同。証明したいことから逆向きに考えたとき、最初に出てくるもの */
+export const outerOf = (p: Problem): Solution =>
+  flat(p.solution).find((s) => parse(s.st).kind === 'cong')!;
+
+/** なぞった2つの三角形の合同が、証明の見通しとして使えない理由。使えるなら null */
+export function whyNotTriangles(p: Problem, tris: string): string | null {
+  const outer = outerOf(p);
+  if (same(p, outer.st)(tris)) return null;
+  const goal = p.solution.st;
+  const corners = (st: string) => st.split('≡').map((t) => [...t].sort().join('')).sort().join();
+  if (corners(tris) === corners(outer.st)) return 'その2つの三角形でよさそうです。対応する頂点の順に、なぞり直しましょう。';
+  // 合同から直接出てくること。平行をいうときは、そのための等しい角
+  const link = flat(p.solution).find((s) => s.kids.includes(outer))!.st;
+  if (!elements(p, tris).some(same(p, link))) return `${tris}がいえても、「${goal}」はいえません。`;
+  if (CONDITIONS.some((id) => wayBy(p, tris, id, [...goalsAbove(p, outer), tris]))) return null;
+  return `「${goal}」につながる三角形ですが、わかっていることをもっと使いやすい三角形が、ほかにあります。`;
+}
+
 /** 等しいとわかっていること（facts）が、その合同条件にあてはまらない理由。あてはまれば null */
 export function whyNotJudge(p: Problem, tris: string, id: RuleId, facts: string[]): string | null {
   const known = elements(p, tris).filter((st) => facts.some(same(p, st)));
