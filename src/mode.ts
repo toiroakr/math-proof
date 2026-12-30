@@ -1,10 +1,11 @@
 import { useSyncExternalStore } from 'react';
 import { PLAY_STAGE, type Problem } from './core/proof';
+import { meaningsOf } from './meanings';
 import { PROBLEMS } from './problems';
 import type { Cleared, Mark } from './progress';
 
 /** どの力を使うか。1つの力だけのレベルから始めて、だんだん組み合わせる */
-export type Mode = 'read' | 'draw' | 'find' | 'judge' | 'read-draw' | 'plan' | 'find-judge' | 'build' | 'all';
+export type Mode = 'read' | 'mean' | 'find' | 'judge' | 'read-mark' | 'plan' | 'find-judge' | 'build' | 'all';
 export interface Level {
   id: Mode;
   no: number;
@@ -18,10 +19,10 @@ export interface Level {
 
 export const LEVELS: Level[] = ([
   { id: 'read', name: '問題文を読み取る', how: ['問題文を読んで、証明したいことをタップします。', 'わかっていることをタップします。図は自動でかかれます。', '全部見つけたと思ったら、「答え合わせ」を押します。'] },
-  { id: 'draw', name: '条件に合うように、図を動かす', how: ['はじめの図は、条件に合っていません。', '点を指で動かして、条件に合わせます。合うと、図に印が付きます。', '全部合わせたら、どう動かしてもいつもなりたつことを見つけます。'] },
+  { id: 'mean', name: '条件から、何がいえるかを答える', figure: true, how: ['「MはBCの中点」のような条件を、1つだけ見ます。', 'その条件からいえることを、3つの中からえらびます。', '図でそう見えるだけのことに、だまされないようにしましょう。'] },
   { id: 'find', name: '等しい辺や角を図から見つける', figure: true, how: ['「対頂角」「共通な辺」のような探し方をえらびます。', '図の中の、あてはまる辺や角をタップします。'] },
   { id: 'judge', name: '合同条件を見分ける', figure: true, how: ['図の印を見て、等しい辺と角がどこにあるかを確かめます。', 'あてはまる合同条件を、5つの中からえらびます。'] },
-  { id: 'read-draw', name: '問題文を読んで、条件に合う図にする', how: ['問題文から、わかっていることを見つけてタップします。', '点を指で動かして、図をその条件に合わせます。', '全部合わせたと思ったら、「全部合わせた」を押します。'] },
+  { id: 'read-mark', name: '問題文の条件を、図の印にする', figure: true, how: ['問題文から、わかっていることを見つけてタップします。', '中点や垂線などは、何がいえるかを答えると、図に印が付きます。', '全部付けたと思ったら、「全部付けた」を押します。'] },
   { id: 'plan', name: '証明の仮説を立てる', figure: true, how: ['証明したいことをいうには、どの三角形の合同がいえればいいかを考えて、図をなぞります。', 'いけそうな合同条件と、必要な3つをえらびます。', 'うまくいかなければ、仮説を見直します。'] },
   { id: 'find-judge', name: '等しいところを見つけて、合同をいう', figure: true, how: ['足りない辺や角を、図から見つけます。', '3つそろったら、使える合同条件をえらびます。'] },
   { id: 'build', name: '証明を組み立てる', figure: true, how: ['問題文の読み取りと図は、もう終わっています。', '証明したいことから逆向きに、必要なものを入れていきます。', '全部つながったら、証明の完成です。'] },
@@ -30,8 +31,8 @@ export const LEVELS: Level[] = ([
 export const levelOf = (mode: Mode) => LEVELS.find((l) => l.id === mode)!;
 export const levelHref = (mode: Mode) => `#level/${levelOf(mode).no}`;
 
-/** 図に条件が書いてある問題は、最初から図があるので、作図の練習には使わない */
-export const fitsMode = (p: Problem, mode: Mode) => !(p.figureGivens && (mode === 'draw' || mode === 'read-draw'));
+/** 条件の意味を考えるレベルには、中点や垂線などの条件がある問題だけを出す */
+export const fitsMode = (p: Problem, mode: Mode) => !(mode === 'mean' || mode === 'read-mark') || meaningsOf(p).length > 0;
 export const problemsOf = (mode: Mode) => PROBLEMS.filter((p) => fitsMode(p, mode));
 
 /** クリアの記録に使う名前。番号は、レベルを分ける前からの記録と同じもの */

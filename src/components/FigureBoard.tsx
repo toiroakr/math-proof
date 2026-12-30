@@ -1,5 +1,5 @@
-import { useMemo, useRef, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react';
-import type { Figure, XY } from '../core/figure';
+import { useMemo, useRef, type MouseEvent, type PointerEvent } from 'react';
+import type { Figure } from '../core/figure';
 import { targets } from '../core/pick';
 import { connected } from '../core/trace';
 import { drawing } from './drawing';
@@ -16,17 +16,6 @@ export interface Trace {
   onRelease: () => void;
 }
 
-/** 図の点を、指で動かしているときの状態 */
-export interface Move {
-  /** 動かしている点 */
-  held: string | null;
-  /** ヒントで見せる、動かす点とその行き先 */
-  hint: { point: string; to: XY } | null;
-  onStart: (c: string) => void;
-  onMove: (c: string, to: XY) => void;
-  onEnd: () => void;
-}
-
 interface Props {
   figure: Figure;
   /** 図の枠に収めておく形。省略すると、いまの図だけ */
@@ -39,12 +28,11 @@ interface Props {
   focus?: string | null;
   trace?: Trace | null;
   pick?: BoardPick | null;
-  move?: Move | null;
 }
 
-export function FigureBoard({ figure, frame, printed = [], marks = [], focus = null, trace = null, pick = null, move = null }: Props) {
-  const { shown, isNew } = useGlide(figure, !!move);
-  const { box, names, line, wedge, draw, spotlight } = useMemo(() => drawing(shown, frame, !!move), [shown, frame, !!move]);
+export function FigureBoard({ figure, frame, printed = [], marks = [], focus = null, trace = null, pick = null }: Props) {
+  const { shown, isNew } = useGlide(figure);
+  const { box, names, line, wedge, draw, spotlight } = useMemo(() => drawing(shown, frame), [shown, frame]);
   const { shapes, texts } = draw(marks, printed);
   const spots = useMemo(() => (pick ? targets(figure, pick.shape) : []), [figure, pick?.shape]);
   /** 線の端でも交点でもなく、名前だけでは場所がわからない点 */
@@ -70,35 +58,7 @@ export function FigureBoard({ figure, frame, printed = [], marks = [], focus = n
     pick!.onTap([(e.clientX - m.e) / m.a, (e.clientY - m.f) / m.d], 1 / m.a);
   };
   const shape = (item: string, r?: number) => (item.length === 2 ? line(item) : wedge(item, r));
-  const grab = useRef<{ c: string; from: XY; at: XY } | null>(null);
-  const moving = move && {
-    onPointerDown: (e: PointerEvent) => {
-      const c = pointAt(e, 44);
-      if (!c) return;
-      svg.current!.setPointerCapture(e.pointerId);
-      grab.current = { c, from: figure.points[c], at: [e.clientX, e.clientY] };
-      move.onStart(c);
-    },
-    // 点が指にかくれても動かしやすいよう、指の動いた分だけ動かす
-    onPointerMove: (e: PointerEvent) => {
-      if (!grab.current) return;
-      const { c, from, at } = grab.current;
-      const m = svg.current!.getScreenCTM()!;
-      move.onMove(c, [from[0] + (e.clientX - at[0]) / m.a, from[1] + (e.clientY - at[1]) / m.d]);
-    },
-    onPointerUp: () => { if (grab.current) { grab.current = null; move.onEnd(); } },
-    onPointerCancel: () => { if (grab.current) { grab.current = null; move.onEnd(); } },
-  };
-  const nudge = (c: string) => (e: KeyboardEvent) => {
-    const way = ({ ArrowLeft: [-6, 0], ArrowRight: [6, 0], ArrowUp: [0, -6], ArrowDown: [0, 6] } as Record<string, XY>)[e.key];
-    if (!way) return;
-    e.preventDefault();
-    const [x, y] = figure.points[c];
-    move!.onStart(c);
-    move!.onMove(c, [x + way[0], y + way[1]]);
-    move!.onEnd();
-  };
-  const handlers = moving ? moving : pick ? { onClick: tap } : trace ? {
+  const handlers = pick ? { onClick: tap } : trace ? {
     onPointerDown: (e: PointerEvent) => { tracing.current = true; svg.current!.setPointerCapture(e.pointerId); touch(e, 30); },
     onPointerMove: (e: PointerEvent) => { if (tracing.current) touch(e, 15); },
     onPointerUp: () => { if (tracing.current) { tracing.current = false; trace.onRelease(); } },
@@ -108,20 +68,10 @@ export function FigureBoard({ figure, frame, printed = [], marks = [], focus = n
 
   return (
     <div className="blackboard">
-      <svg ref={svg} {...handlers} className={pick ? 'picking' : trace ? 'tracing' : move ? 'moving' : undefined} viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`} role={pick || move ? 'group' : 'img'} aria-label={names.length ? `図形。点は${Object.keys(figure.points).join('、')}` : 'まだ何もかいていない図'}>
+      <svg ref={svg} {...handlers} className={pick ? 'picking' : trace ? 'tracing' : undefined} viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`} role={pick ? 'group' : 'img'} aria-label={names.length ? `図形。点は${Object.keys(figure.points).join('、')}` : 'まだ何もかいていない図'}>
         {spotlight(focus).map((s, i) => <path key={i} d={s.d} className={`${s.cls} ${s.color}`} />)}
         {figure.segments.map((s) => <path key={s} d={line(s)} className={isNew(s) ? 'edge new' : 'edge'} pathLength={isNew(s) ? 1 : undefined} />)}
-        {move?.hint && <>
-          <path d={`M${figure.points[move.hint.point]}L${move.hint.to}`} className="way" />
-          <circle cx={move.hint.to[0]} cy={move.hint.to[1]} r="13" className="ring" />
-        </>}
-        {move && Object.entries(figure.points).map(([c, [x, y]]) => (
-          <circle
-            key={`m${c}`} cx={x} cy={y} r={move.held === c ? 11 : 8} className={move.held === c || move.hint?.point === c ? 'handle on' : 'handle'}
-            role="button" tabIndex={0} aria-label={`点${c}。矢印キーで動かせます`} data-point={c} onKeyDown={nudge(c)}
-          />
-        ))}
-        {!trace && !move && lonely.map((c) => <circle key={c} cx={shown.points[c][0]} cy={shown.points[c][1]} r="4" className="point" />)}
+        {!trace && lonely.map((c) => <circle key={c} cx={shown.points[c][0]} cy={shown.points[c][1]} r="4" className="point" />)}
         {pick && spots.map((t) => (
           <path
             key={t.item} d={shape(t.item, 30)} className={`target ${pick.shape}`}

@@ -10,12 +10,11 @@ import { checkRule, rule, RULES, type RuleId } from '../src/core/rules';
 import { parse } from '../src/core/statement';
 import { markerOf, MARKERS, readMark } from '../src/core/marks';
 import { finderGroups, howToRead, read, readable, readingSteps, stepTo, FINDERS } from '../src/core/reading';
-import { always, areaOf, begin, conditions, drag, holds as fitted, markedAs, whereTo } from '../src/core/move';
-import { poses } from '../src/core/sketch';
+import { choicesFor, meaningsOf } from '../src/meanings';
 import { CONDITIONS, goalsAbove, outerOf, targetOf, wayBy, whyNotJudge, whyNotTriangles, whyNotUse } from '../src/core/hypothesis';
 import { pickAt, pickKey, spotOf, targets } from '../src/core/pick';
-import { extend, triangles, whyNotShape } from '../src/core/trace';
-import { sketch, unread } from '../src/core/sketch';
+import { connected, extend, triangles, whyNotShape } from '../src/core/trace';
+import { linesOf, sketch, unread } from '../src/core/sketch';
 import { writeup } from '../src/core/writeup';
 import { PROBLEMS } from '../src/problems';
 
@@ -532,71 +531,26 @@ describe('どの三角形の合同をいえばよいか', () => {
   });
 });
 
-describe('点を動かして、条件に合う図にする', () => {
-  const movable = PROBLEMS.filter((p) => !p.figureGivens).map((p) => [p.id, p] as const);
-  it.each(movable)('%s：ヒントの点を動かせば、どの順でも全部の条件に合う', (_, p) => {
-    const all = conditions(p).map((c) => c.st);
-    const area = areaOf(poses(p));
-    for (const order of [all, all.toReversed()]) {
-      let at = begin(p, area);
-      const held: string[] = [];
-      // 最初から合っている条件はない
-      expect(all.filter((st) => fitted(p, at, st, 3))).toEqual([]);
-      for (let n = 0; n < 20 && held.length < all.length; n++) {
-        const st = order.find((x) => !held.includes(x))!;
-        const hint = whereTo(p, at, st, held, area);
-        expect(hint, `${st} のヒント`).not.toBeNull();
-        const from = at[hint!.point];
-        let met: string[] = [];
-        for (let k = 1; k <= 12; k++) {
-          const to = [0, 1].map((i) => from[i] + ((hint!.to[i] - from[i]) * k) / 12) as [number, number];
-          const r = drag(p, at, hint!.point, to, held, all.filter((x) => !held.includes(x)), area);
-          at = r.points;
-          met = r.met;
-        }
-        held.push(...met);
-        for (const x of held) expect(fitted(p, at, x), `${x} を守る`).toBe(true);
-      }
-      expect(held.toSorted()).toEqual(all.toSorted());
-      // 証明することは、合わせた図でもなりたつ
-      if (!p.solution.st.includes('≡')) expect(fitted(p, at, p.solution.st)).toBe(true);
+describe('条件から、何がいえるか', () => {
+  const asked = PROBLEMS.filter((p) => meaningsOf(p).length).map((p) => [p.id, p] as const);
+  /** 考えることのある条件。「AB=AC」のように、書いてあるとおりのものは出さない */
+  const deep = (st: string) => ['mid', 'bis', 'equi', 'para'].includes(parse(st).kind) || st.endsWith('=90°');
+  it('考えることのある条件は、全部出題している', () => {
+    for (const p of PROBLEMS.filter((x) => !x.figureGivens)) {
+      const sts = givens(p).filter(deep);
+      const got = meaningsOf(p).map((m) => m.st);
+      // 「垂線BD、CE」は、同じ条件を2つのいい方で持っている
+      for (const st of sts) if (st !== '∠ADB=∠AEC=90°') expect(got, `${p.id} ${st}`).toContain(st);
+      for (const st of got) expect(givens(p)).toContain(st);
     }
-    for (const st of all) expect(() => parse(markedAs(st))).not.toThrow();
   });
-  it.each(movable)('%s：いつもなりたつことを、1つだけ選べる', (_, p) => {
-    const { answer, choices } = always(p, areaOf(poses(p)));
-    expect(choices).toHaveLength(3);
-    expect(choices).toContain(answer);
-    expect(conditions(p).map((c) => c.st)).not.toContain(answer);
-  });
-  it.each(movable)('%s：でたらめに動かしたあとでも、ヒントで最後まで進める', (_, p) => {
-    let seed = 5;
-    const random = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280 - 0.5; };
-    const all = conditions(p).map((c) => c.st);
-    const area = areaOf(poses(p));
-    for (let game = 0; game < 8; game++) {
-      let at = begin(p, area);
-      const held: string[] = [];
-      const go = (c: string, to: [number, number]) => {
-        const from = at[c];
-        let met: string[] = [];
-        for (let k = 1; k <= 12; k++) {
-          const r = drag(p, at, c, [from[0] + ((to[0] - from[0]) * k) / 12, from[1] + ((to[1] - from[1]) * k) / 12], held, all.filter((x) => !held.includes(x)), area);
-          at = r.points;
-          met = r.met;
-        }
-        held.push(...met);
-      };
-      for (let n = 0; n < 30 && held.length < all.length; n++) {
-        const c = Object.keys(at)[Math.floor((random() + 0.5) * Object.keys(at).length)];
-        go(c, [at[c][0] + random() * 160, at[c][1] + random() * 160]);
-        const st = all.find((x) => !held.includes(x));
-        if (!st) break;
-        const hint = whereTo(p, at, st, held, area);
-        expect(hint, `${st}（${held.join('、')} のあと）`).not.toBeNull();
-        go(hint!.point, hint!.to);
-      }
-      expect(held.toSorted()).toEqual(all.toSorted());
+  it.each(asked)('%s：正解は図でなりたち、選択肢は図にあるものだけ', (_, p) => {
+    for (const m of meaningsOf(p)) {
+      expect(holds(p.figure, m.answer), m.answer).toBe(true);
+      expect(() => parse(m.mark)).not.toThrow();
+      const choices = choicesFor(m);
+      expect(new Set(choices.map((c) => statementKey(p.figure, c))).size).toBe(3);
+      for (const c of choices) for (const l of linesOf(c)) expect(connected(p.figure, l[0], l[1]), `${c} の ${l}`).toBe(true);
     }
   });
 });
